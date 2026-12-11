@@ -1,0 +1,11 @@
+/.upstream/
+/.venv/
+/.pytest_cache/
+/.ruff_cache/
+/.sasha-demo/
+/wisperdive/target/
+.env
+__pycache__/
+*.py[cod]
+*.sqlite3*
+*.log
