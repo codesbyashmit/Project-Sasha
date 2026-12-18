@@ -225,15 +225,15 @@ dependencies = [
 ]
 
 [[package]]
-name = "buadive-agent"
+name = "wisperdive-agent"
 version = "5.0.0"
 dependencies = [
  "anyhow",
- "buadive-core",
- "buadive-cursor",
- "buadive-providers",
- "buadive-uia",
- "buadive-voice",
+ "wisperdive-core",
+ "wisperdive-cursor",
+ "wisperdive-providers",
+ "wisperdive-uia",
+ "wisperdive-voice",
  "chrono",
  "cozy-chess",
  "objc2",
@@ -249,18 +249,18 @@ dependencies = [
 ]
 
 [[package]]
-name = "buadive-app"
+name = "wisperdive-app"
 version = "5.0.0"
 dependencies = [
  "anyhow",
  "arboard",
  "base64 0.22.1",
- "buadive-agent",
- "buadive-core",
- "buadive-cursor",
- "buadive-providers",
- "buadive-uia",
- "buadive-voice",
+ "wisperdive-agent",
+ "wisperdive-core",
+ "wisperdive-cursor",
+ "wisperdive-providers",
+ "wisperdive-uia",
+ "wisperdive-voice",
  "chrono",
  "clap",
  "fontdue",
@@ -290,7 +290,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "buadive-core"
+name = "wisperdive-core"
 version = "5.0.0"
 dependencies = [
  "anyhow",
@@ -305,15 +305,15 @@ dependencies = [
 ]
 
 [[package]]
-name = "buadive-cursor"
+name = "wisperdive-cursor"
 version = "5.0.0"
 dependencies = [
  "anyhow",
  "arboard",
  "base64 0.22.1",
  "block2",
- "buadive-core",
- "buadive-uia",
+ "wisperdive-core",
+ "wisperdive-uia",
  "dispatch2",
  "fontdue",
  "image",
@@ -339,12 +339,12 @@ dependencies = [
 ]
 
 [[package]]
-name = "buadive-providers"
+name = "wisperdive-providers"
 version = "5.0.0"
 dependencies = [
  "anyhow",
  "base64 0.22.1",
- "buadive-core",
+ "wisperdive-core",
  "parking_lot",
  "reqwest",
  "serde",
@@ -356,11 +356,11 @@ dependencies = [
 ]
 
 [[package]]
-name = "buadive-uia"
+name = "wisperdive-uia"
 version = "5.0.0"
 dependencies = [
  "anyhow",
- "buadive-core",
+ "wisperdive-core",
  "chrono",
  "objc2",
  "objc2-app-kit",
@@ -378,11 +378,11 @@ dependencies = [
 ]
 
 [[package]]
-name = "buadive-voice"
+name = "wisperdive-voice"
 version = "5.0.0"
 dependencies = [
  "anyhow",
- "buadive-core",
+ "wisperdive-core",
  "coreaudio-rs",
  "cpal",
  "libloading 0.8.9",
