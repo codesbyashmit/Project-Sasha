@@ -5,10 +5,10 @@
 //! cloud LLM turn or clicking the wrong control. Confidence NEVER grants authorization for
 //! consequential actions (Send, Post, Buy, Delete).
 
-use buadive_core::{SteerEvent, SteerSignal};
-use buadive_cursor::AppCatalog;
-use buadive_providers::is_consequential_step;
-use buadive_uia::{UiNode, UiSnapshot};
+use wisperdive_core::{SteerEvent, SteerSignal};
+use wisperdive_cursor::AppCatalog;
+use wisperdive_providers::is_consequential_step;
+use wisperdive_uia::{UiNode, UiSnapshot};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
@@ -846,7 +846,7 @@ fn contains_word_phrase(haystack: &str, needle: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use buadive_uia::{Rect, UiAction, WindowInfo};
+    use wisperdive_uia::{Rect, UiAction, WindowInfo};
 
     fn make_node(id: &str, role: &str, name: &str, rect: Rect, focused: bool) -> UiNode {
         UiNode {
