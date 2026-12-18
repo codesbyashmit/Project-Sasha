@@ -1,9 +1,9 @@
-//! Read the computer board from BUA Dive's accessibility snapshot.
+//! Read the computer board from WisperDive's accessibility snapshot.
 use crate::harness::{
     chess_board_rect, is_chess_game_over, is_chess_move_number, is_chess_san_move,
 };
 use anyhow::{Result, ensure};
-use buadive_uia::{Rect, UiSnapshot};
+use wisperdive_uia::{Rect, UiSnapshot};
 use cozy_chess::{
     Board, Color, GameStatus, Move,
     util::{display_san_move, display_uci_move, parse_san_move},
@@ -138,7 +138,7 @@ fn position(s: &UiSnapshot, previous: &[String]) -> Option<(Board, Vec<String>, 
 }
 
 impl Game {
-    pub async fn start(s: &UiSnapshot, uia: &buadive_uia::UiaEngine) -> Option<Self> {
+    pub async fn start(s: &UiSnapshot, uia: &wisperdive_uia::UiaEngine) -> Option<Self> {
         if !active(s) {
             return None;
         }
@@ -176,8 +176,8 @@ impl Game {
     pub async fn play(
         &mut self,
         mv: Option<Move>,
-        uia: &buadive_uia::UiaEngine,
-        cursor: Option<&buadive_cursor::CursorAnimator>,
+        uia: &wisperdive_uia::UiaEngine,
+        cursor: Option<&wisperdive_cursor::CursorAnimator>,
     ) -> Result<(UiSnapshot, Option<bool>)> {
         let mut expected = self.board.clone();
         let mut required = self.moves.len();
@@ -199,7 +199,7 @@ impl Game {
                         "Cancelled by user."
                     );
                 }
-                buadive_cursor::input::window_tap(self.hwnd, x, y)?;
+                wisperdive_cursor::input::window_tap(self.hwnd, x, y)?;
                 tokio::time::sleep(Duration::from_millis(12)).await;
             }
             expected.play_unchecked(mv);
@@ -280,15 +280,15 @@ mod tests {
     #[ignore = "Requires a foreground Chess.com computer game. Captures only the board."]
     async fn inspect_computer_board() -> Result<()> {
         match_app_dpi();
-        let uia = buadive_uia::UiaEngine::start()?;
+        let uia = wisperdive_uia::UiaEngine::start()?;
         let s = uia.snapshot_foreground(240).await?;
         let game = Game::start(&s, &uia)
             .await
             .ok_or_else(|| anyhow::anyhow!("No active computer game"))?;
         let r = game.rect;
-        let shot = buadive_cursor::capture_screenshot(
-            buadive_cursor::ScreenResolution::P480,
-            buadive_cursor::ScreenshotScope::Region {
+        let shot = wisperdive_cursor::capture_screenshot(
+            wisperdive_cursor::ScreenResolution::P480,
+            wisperdive_cursor::ScreenshotScope::Region {
                 left: r.left,
                 top: r.top,
                 width: r.width(),
@@ -307,7 +307,7 @@ mod tests {
     #[ignore = "Plays one actual move on the foreground Chess.com computer board"]
     async fn live_bot_reply() -> Result<()> {
         match_app_dpi();
-        let uia = buadive_uia::UiaEngine::start()?;
+        let uia = wisperdive_uia::UiaEngine::start()?;
         let s = uia.snapshot_foreground(240).await?;
         let mut game = Game::start(&s, &uia)
             .await
@@ -315,9 +315,9 @@ mod tests {
         let mv = game.next();
         let start = Instant::now();
         println!("{} | {:?} | {:?}", game.board, game.rect, mv);
-        let before = buadive_cursor::cursor_pos();
+        let before = wisperdive_cursor::cursor_pos();
         let result = game.play(mv, &uia, None).await;
-        let after = buadive_cursor::cursor_pos();
+        let after = wisperdive_cursor::cursor_pos();
         println!(
             "Mouse unchanged: {} {:?} {:?}",
             before == after,
