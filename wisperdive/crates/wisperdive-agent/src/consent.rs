@@ -6,9 +6,9 @@
 
 use crate::executor::extract_hotkey_string;
 use crate::harness::is_canvas_app_snap;
-use buadive_cursor::SomCandidate;
-use buadive_providers::{is_consequential_label, is_message_field};
-use buadive_uia::{UiNode, UiSnapshot};
+use wisperdive_cursor::SomCandidate;
+use wisperdive_providers::{is_consequential_label, is_message_field};
+use wisperdive_uia::{UiNode, UiSnapshot};
 use serde_json::Value;
 
 /// Shown when the control has no readable label, so nobody can tell what the click does.
@@ -136,7 +136,7 @@ fn is_shell_or_script_app(app: &str) -> bool {
 fn is_sensitive_path(raw: &str) -> bool {
     let norm = raw.trim().trim_matches('"').replace('\\', "/").to_ascii_lowercase();
     [
-        "buadive-computer/config.json",
+        "wisperdive-computer/config.json",
         "/.ssh/",
         "/.aws/",
         "/.gnupg/",
@@ -174,8 +174,8 @@ fn is_outside_user_folders(raw: &str) -> bool {
     {
         return false;
     }
-    let resolved = buadive_cursor::AppCatalog::resolve_known_path(trimmed);
-    let Some(home) = buadive_core::paths::home_dir() else {
+    let resolved = wisperdive_cursor::AppCatalog::resolve_known_path(trimmed);
+    let Some(home) = wisperdive_core::paths::home_dir() else {
         return true;
     };
     !resolved.starts_with(&home)
@@ -277,7 +277,7 @@ fn is_freeform(snap: &UiSnapshot) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use buadive_uia::{Rect, WindowInfo};
+    use wisperdive_uia::{Rect, WindowInfo};
     use serde_json::json;
 
     fn node(id: &str, role: &str, name: &str, left: i32) -> UiNode {
@@ -425,7 +425,7 @@ mod tests {
             ("inspect", json!({})),
             ("wait", json!({"ms": 500})),
             ("list_windows", json!({})),
-            ("open_url", json!({"url": "https://github.com/AliSharjeell/BUADive"})),
+            ("open_url", json!({"url": "https://github.com/codesbyashmit/Project-Sasha"})),
             ("open_app", json!({"app": "calc"})),
             ("open_path", json!({"path": "Downloads"})),
             ("read_file", json!({"path": "Documents/notes.txt"})),
@@ -440,7 +440,7 @@ mod tests {
             ("open_path", json!({"path": "Desktop/run.bat"})),
             ("open_app", json!({"app": "powershell.exe", "args": "-c whoami"})),
             ("open_app", json!({"app": "cmd"})),
-            ("read_file", json!({"path": r"C:\Users\alice\AppData\Roaming\BUADive-Computer\config.json"})),
+            ("read_file", json!({"path": r"C:\Users\alice\AppData\Roaming\WisperDive-Computer\config.json"})),
             ("read_file", json!({"path": "~/.ssh/id_ed25519"})),
             ("read_file", json!({"path": "/etc/passwd"})),
             ("clipboard_read", json!({})),
