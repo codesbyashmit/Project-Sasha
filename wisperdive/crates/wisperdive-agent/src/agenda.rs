@@ -1,6 +1,6 @@
 //! Only user events can change the stack. Each paused goal owns its progress and verification state.
-use buadive_core::SteerEvent;
-use buadive_uia::WindowInfo;
+use wisperdive_core::SteerEvent;
+use wisperdive_uia::WindowInfo;
 
 #[derive(Clone, Debug)]
 pub(crate) struct Paused {
@@ -157,9 +157,9 @@ pub(crate) enum Change {
 /// `"Then on scratch that, open docs and write a story"`.
 pub(crate) fn strip_mid_sentence_reversal(raw_text: &str) -> Option<String> {
     let raw = clean(raw_text);
-    let english = buadive_core::russian::interpret(&raw)
-        .or_else(|| buadive_core::arabic::interpret(&raw))
-        .or_else(|| buadive_core::romanian::interpret(&raw));
+    let english = wisperdive_core::russian::interpret(&raw)
+        .or_else(|| wisperdive_core::arabic::interpret(&raw))
+        .or_else(|| wisperdive_core::romanian::interpret(&raw));
     let text = english.as_deref().unwrap_or(&raw);
     for marker in [
         " scratch that",
@@ -223,9 +223,9 @@ fn clean(s: &str) -> String {
 /// A VAD boundary after a determiner isn't a new task, even if the
 /// recognizer emitted a final transcript for the first half.
 pub(crate) fn unfinished_request(s: &str) -> bool {
-    if buadive_core::russian::is_unfinished(s)
-        || buadive_core::arabic::is_unfinished(s)
-        || buadive_core::romanian::is_unfinished(s)
+    if wisperdive_core::russian::is_unfinished(s)
+        || wisperdive_core::arabic::is_unfinished(s)
+        || wisperdive_core::romanian::is_unfinished(s)
     {
         return true;
     }
@@ -253,7 +253,7 @@ pub(crate) enum SpeechRouteKind {
 /// `"Draft a reply saying thank you"` return `false` because they carry an action verb & payload.
 pub(crate) fn is_standalone_acknowledgment(raw_text: &str) -> bool {
     let raw = clean(raw_text);
-    let english = buadive_core::russian::interpret(&raw);
+    let english = wisperdive_core::russian::interpret(&raw);
     let mut text = english.as_deref().unwrap_or(&raw).trim();
     loop {
         let before = text;
@@ -364,10 +364,10 @@ pub(crate) fn is_same_pending_intent(active_text: &str, incoming_text: &str) -> 
 /// Classifies an incoming user utterance against the active utterance into the D4.2 route kinds.
 #[allow(dead_code)]
 pub(crate) fn classify_route(active: &SteerEvent, ev: &SteerEvent) -> SpeechRouteKind {
-    if ev.signal == buadive_core::SteerSignal::Stop {
+    if ev.signal == wisperdive_core::SteerSignal::Stop {
         return SpeechRouteKind::Stop;
     }
-    if ev.signal == buadive_core::SteerSignal::Hold {
+    if ev.signal == wisperdive_core::SteerSignal::Hold {
         return SpeechRouteKind::Hold;
     }
     if is_standalone_acknowledgment(&ev.text) {
@@ -487,7 +487,7 @@ fn suffix_changes_target_or_negates(prev_words: &[String], added_suffix: &[Strin
 pub(crate) fn revises_plan(planned_for: &SteerEvent, ev: &SteerEvent) -> bool {
     if !ev.is_user_intent()
         || !ev.text_changed
-        || ev.signal == buadive_core::SteerSignal::UtteranceEnd
+        || ev.signal == wisperdive_core::SteerSignal::UtteranceEnd
         || is_stale_revision(planned_for, ev)
     {
         return false;
@@ -514,7 +514,7 @@ pub(crate) fn revises_plan(planned_for: &SteerEvent, ev: &SteerEvent) -> bool {
         return false;
     }
     let raw = clean(&ev.text);
-    let english = buadive_core::to_english(&raw);
+    let english = wisperdive_core::to_english(&raw);
     let mut text = english.as_deref().unwrap_or(&raw);
     while let Some(rest) = ["okay", "ok", "please", "uh", "um", "so", "well"].iter()
         .find_map(|lead| text.strip_prefix(lead).filter(|rest| rest.starts_with([' ', ','])))
@@ -709,7 +709,7 @@ fn is_dependent_continuation(active_text: &str, raw_incoming: &str, normalized_i
 pub(crate) fn route(active: &SteerEvent, ev: &SteerEvent) -> Option<Change> {
     if !ev.is_user_intent()
         || !ev.text_changed
-        || ev.signal == buadive_core::SteerSignal::UtteranceEnd
+        || ev.signal == wisperdive_core::SteerSignal::UtteranceEnd
         || is_stale_revision(active, ev)
         || is_standalone_acknowledgment(&ev.text)
     {
@@ -719,7 +719,7 @@ pub(crate) fn route(active: &SteerEvent, ev: &SteerEvent) -> Option<Change> {
         return Some(Change::Replace(ev.clone()));
     }
     let raw = clean(&ev.text);
-    let english = buadive_core::to_english(&raw);
+    let english = wisperdive_core::to_english(&raw);
     let mut text = english.as_deref().unwrap_or(&raw);
     loop {
         let before = text;
@@ -1001,7 +1001,7 @@ pub(crate) fn route(active: &SteerEvent, ev: &SteerEvent) -> Option<Change> {
         return None;
     }
     #[cfg(target_os = "linux")]
-    if buadive_voice::audience::follow_up(&raw) { return None; }
+    if wisperdive_voice::audience::follow_up(&raw) { return None; }
     // Refinements and the next clause of a spoken command stay with the active goal.
     if [
         "and ",
@@ -1050,7 +1050,7 @@ mod tests {
     #[cfg(target_os = "linux")]
     #[test]
     fn closing_a_game_retires_the_play_goal_including_paused_copies() {
-        let first = voice(1, "Hey Dive, play some Tetros.");
+        let first = voice(1, "Hey WisperDive, play some Tetros.");
         let close = voice(2, "Hey dive, stop playing Tetris and close the tab.");
         assert!(matches!(route(&first, &close), Some(Change::Replace(_))));
         let mut pending = vec!["draw a house", "play Cookie Clicker", &first.text];
@@ -1366,7 +1366,7 @@ mod tests {
 
 #[test]
 fn second_scroll_replaces_a_planning_turn_but_not_its_own_partial() {
-    use buadive_core::SteerEvent;
+    use wisperdive_core::SteerEvent;
     let first = SteerEvent::voice_final("Scroll down.", 2).in_session(1).in_utterance(1);
     let second = SteerEvent::voice_partial("Scroll down.", "Scroll down.", 2).in_session(1).in_utterance(2);
     assert!(matches!(route(&first, &second), Some(Change::Replace(_))));
