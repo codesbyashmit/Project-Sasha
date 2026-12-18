@@ -1,16 +1,16 @@
 [package]
-name = "buadive-agent"
+name = "wisperdive-agent"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 
 [dependencies]
 anyhow.workspace = true
-buadive-core.workspace = true
-buadive-cursor.workspace = true
-buadive-providers.workspace = true
-buadive-uia.workspace = true
-buadive-voice.workspace = true
+wisperdive-core.workspace = true
+wisperdive-cursor.workspace = true
+wisperdive-providers.workspace = true
+wisperdive-uia.workspace = true
+wisperdive-voice.workspace = true
 chrono.workspace = true
 cozy-chess = "0.3.4"
 parking_lot.workspace = true
