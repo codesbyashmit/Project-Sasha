@@ -11,13 +11,13 @@ use crate::verify::{
     verify_canvas_geometry_delta, verify_whatsapp_chat_ready, verify_youtube_popular,
     ReviewApplyResult, VerificationTracker,
 };
-use buadive_core::{
+use wisperdive_core::{
     diagnose_provider_error, diagnose_slow_turn, FailureDiagnosis, LatencyStats, NetworkMonitor,
     SteerEvent, SteerSignal, SteeringHub, VerificationState,
 };
-use buadive_providers::{StreamParseEvent, StreamingActionParser};
-use buadive_uia::{Rect, UiAction, UiNode, UiSnapshot, WindowInfo};
-use buadive_voice::{
+use wisperdive_providers::{StreamParseEvent, StreamingActionParser};
+use wisperdive_uia::{Rect, UiAction, UiNode, UiSnapshot, WindowInfo};
+use wisperdive_voice::{
     AudioRingBuffer, ContextSpeechCorrector, IncrementalWordSteerer, SteerDecision,
 };
 use serde::{Deserialize, Serialize};
@@ -604,10 +604,10 @@ fn replay_dive3_cheap_model_accuracy_and_safety() -> ArenaScenarioOutcome {
         can_quick_click_next, verify_step_postcondition, PlanStepVerdict,
     };
     use crate::settle::has_meaningful_ui_change;
-    use buadive_core::{AppNoteEntry, AppNotesStore, ProviderKind, ReasoningEffort};
-    use buadive_providers::PlannedStep;
-    use buadive_uia::{verify_live_target, TargetVerification, UiLayer};
-    use buadive_voice::{classify_dormant_wake, DormantWakeDecision};
+    use wisperdive_core::{AppNoteEntry, AppNotesStore, ProviderKind, ReasoningEffort};
+    use wisperdive_providers::PlannedStep;
+    use wisperdive_uia::{verify_live_target, TargetVerification, UiLayer};
+    use wisperdive_voice::{classify_dormant_wake, DormantWakeDecision};
 
     // 1. Layer-first UIA ordering + password redaction
     let modal_snap = UiSnapshot {
