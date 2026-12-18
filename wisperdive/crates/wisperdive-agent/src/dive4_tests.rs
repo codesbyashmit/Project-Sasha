@@ -5,8 +5,8 @@ use crate::{
     controller::{decide, ControllerDecision},
     gate::{ActionKey, DispatchCheck, ExecutionGate, GateVerdict},
 };
-use buadive_core::SteerEvent;
-use buadive_voice::{IncrementalWordSteerer, SteerDecision};
+use wisperdive_core::SteerEvent;
+use wisperdive_voice::{IncrementalWordSteerer, SteerDecision};
 
 fn partial(steerer: &mut IncrementalWordSteerer, hypothesis: &str) -> SteerEvent {
     let (decision, signal) = steerer.on_partial_adaptive(hypothesis, false);
@@ -179,7 +179,7 @@ fn d41_unchanged_final_shortened_hypothesis_target_suffix_and_late_token_fence()
     assert!(!agenda::revises_plan(&yt_studio, &yt_base));
 
     // 5. Late provider token from superseded intent_generation is fenced at the ExecutionGate!
-    let hub = buadive_core::SteeringHub::new();
+    let hub = wisperdive_core::SteeringHub::new();
     let old_gen = hub.intent_generation();
     let new_gen = hub.bump_intent_generation();
     let mut gate = ExecutionGate::new();
@@ -263,7 +263,7 @@ fn d42_profile_repeat_deduplicates_scroll_repeat_runs_twice_and_tab_switch_inval
     let still_valid = draft_rec.observe_live_context(
         777, // SAME browser HWND!
         Some("Ali"),
-        Some("https://github.com/AliSharjeell"),
+        Some("https://github.com/ExampleMaintainer"),
         Some("GitHub"),
         None,
     );
@@ -281,7 +281,7 @@ fn d42_profile_repeat_deduplicates_scroll_repeat_runs_twice_and_tab_switch_inval
 
 #[test]
 fn scroll_lands_in_focused_popup_despite_dense_sidebar() {
-    use buadive_uia::{Rect, UiNode, UiSnapshot};
+    use wisperdive_uia::{Rect, UiNode, UiSnapshot};
     let mut snap = UiSnapshot::default();
     snap.window.rect = Rect {
         left: 0,
@@ -328,7 +328,7 @@ fn d43_more_down_reuses_verified_panel_profile_link_resolves_locally_and_nested_
         EditorRollbackDecision, NestedEditorBinding, TaskRecord, VerifiedScrollTarget,
     };
     use crate::verify::{verify_panel_scroll, PanelScrollOutcome};
-    use buadive_uia::{Rect, UiNode, UiSnapshot};
+    use wisperdive_uia::{Rect, UiNode, UiSnapshot};
 
     // 1. Contextual "More down." resolves locally ONLY when a verified scroll panel exists!
     let fx_popup = Dive4Fixture::new(FixtureScene::SwitcherPopupOpen { mirrored: false });
@@ -468,8 +468,8 @@ fn d44_delayed_toggle_yields_one_click_analytics_verifies_locally_and_dedup_bloc
         select_evidence_level, verify_analytics_metric_present, verify_delayed_toggle,
         ActionObservationTag, EvidenceLevel, ExpectedEffect, ImageDeduplicator,
     };
-    use buadive_core::VerificationState;
-    use buadive_uia::{Rect, UiNode, UiSnapshot};
+    use wisperdive_core::VerificationState;
+    use wisperdive_uia::{Rect, UiNode, UiSnapshot};
 
     // 1. Delayed toggle (600ms heart animation): 90ms unchanged frame stays Checking (NO re-click!),
     //    600ms checked frame confirms Verified with exactly ONE toggle click!
@@ -551,7 +551,7 @@ fn d44_delayed_toggle_yields_one_click_analytics_verifies_locally_and_dedup_bloc
 fn d45_streaming_dispatches_safe_bound_actions_before_eof_holds_risky_ones_and_never_replays() {
     use crate::fixture::{Dive4Fixture, FixtureScene};
     use crate::plan_guard::{is_safe_early_stream_action, WindowPinnedStreamGuard};
-    use buadive_providers::{PlannedStep, StreamParseEvent, StreamingActionParser};
+    use wisperdive_providers::{PlannedStep, StreamParseEvent, StreamingActionParser};
     use serde_json::json;
 
     let fx_prof = Dive4Fixture::new(FixtureScene::ProfileMenuOpen);
@@ -635,8 +635,8 @@ fn d46_opt_in_flags_default_off_ril_escapes_draft_graphemes_focus_and_compaction
         LiveEditorCheck,
     };
     use crate::harness::CompactedMemory;
-    use buadive_core::AppConfig;
-    use buadive_providers::{RilStreamParser, StreamParseEvent};
+    use wisperdive_core::AppConfig;
+    use wisperdive_providers::{RilStreamParser, StreamParseEvent};
 
     // 1. All D4.6 experiments default strictly OFF!
     let cfg = AppConfig::default();
@@ -694,7 +694,7 @@ fn d46_opt_in_flags_default_off_ril_escapes_draft_graphemes_focus_and_compaction
 #[test]
 fn competing_insights_scopes_wait_for_the_video_qualifier() {
     use crate::controller::{decide, ControllerDecision};
-    use buadive_uia::{UiNode, UiSnapshot, UiLayer, Rect};
+    use wisperdive_uia::{UiNode, UiSnapshot, UiLayer, Rect};
     let menu = UiNode { id:"e34".into(), role:"menu".into(), name:"Insights".into(),
         layer:Some(UiLayer::Menu), is_enabled:true, rect:Rect { left:1,top:1,right:100,bottom:40 }, ..Default::default() };
     let card = UiNode { id:"e62".into(), role:"link".into(), name:"Go to video insights".into(),
@@ -729,7 +729,7 @@ fn live_reply_binding_does_not_clear_or_submit_the_wrong_draft() {
 #[test]
 fn recorded_v4_session_sequences_route_through_steerer_agenda_and_controller() {
     use crate::controller::{decide, ControllerDecision, EvidenceNeed};
-    use buadive_uia::{Rect, UiNode, UiSnapshot};
+    use wisperdive_uia::{Rect, UiNode, UiSnapshot};
 
     // 1. Split drawing after destructive erase: erase is flagged destructive, fragment merges cleanly.
     assert!(agenda::is_destructive_goal("Can you erase this drawing and?"));
