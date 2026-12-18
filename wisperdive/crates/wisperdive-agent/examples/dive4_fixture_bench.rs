@@ -6,14 +6,14 @@
 //! Note: this measures the Rust harness & decision/gate/fixture path with scripted partial arrival
 //! timings; live microphone WAV replay on hardware is graded separately per `docs/dive4-validation.md`.
 use anyhow::{Context, Result};
-use buadive_agent::{
+use wisperdive_agent::{
     controller::{decide_with_context, ControllerDecision},
     fixture::{Dive4Fixture, FixtureScene, FIXTURE_HWND},
     gate::{ActionKey, DispatchCheck, ExecutionGate, GateVerdict},
     task_record::VerifiedScrollTarget,
 };
-use buadive_core::{SteerEvent, VerificationState};
-use buadive_voice::{IncrementalWordSteerer, SteerDecision};
+use wisperdive_core::{SteerEvent, VerificationState};
+use wisperdive_voice::{IncrementalWordSteerer, SteerDecision};
 use serde_json::json;
 use std::io::Write;
 use std::path::PathBuf;
