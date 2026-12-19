@@ -1,8 +1,8 @@
 //! Dive 3 Phase 3 zero-LLM `"Show numbers"` / `"Click number 7"` voice command engine
 //! (inspired by OpenDive `numbers.js`). Executes numbered control clicks in <20 ms locally.
 
-use buadive_cursor::{SomCandidate, MAX_SOM_BADGES};
-use buadive_uia::UiSnapshot;
+use wisperdive_cursor::{SomCandidate, MAX_SOM_BADGES};
+use wisperdive_uia::UiSnapshot;
 use parking_lot::Mutex;
 use std::time::{Duration, Instant};
 
