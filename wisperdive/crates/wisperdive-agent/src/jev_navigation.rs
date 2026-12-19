@@ -1,10 +1,10 @@
 //! Optional Linux routing for short requests that missed the local controller.
 //! Jev only sees the command. The target, key chords and desktop arguments are local.
 use crate::{gate::WindowBinding, local::LocalLaunch};
-use buadive_core::{AppConfig, SteerEvent, SteerSignal, SteerSource, SteeringHub};
-use buadive_providers::jev::{self, Navigation};
-use buadive_uia::UiSnapshot;
-use buadive_voice::audience;
+use wisperdive_core::{AppConfig, SteerEvent, SteerSignal, SteerSource, SteeringHub};
+use wisperdive_providers::jev::{self, Navigation};
+use wisperdive_uia::UiSnapshot;
+use wisperdive_voice::audience;
 use serde_json::json;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -73,7 +73,7 @@ fn topic(input: &SteerEvent) -> Option<Topic> {
             "scroll" | "scrolling" | "page" | "rul" | "siden" | "side" => Topic::Scroll,
             "to" if i == 0 || !matches!(words[i - 1], "skrivebord" | "arbejdsområde") => continue,
             "en" if words.get(i + 1) == Some(&"fane") => continue,
-            "skydive" | "bua" | "dive" | "buadive" | "hey" | "please" | "can" | "could"
+            "skydive" | "bua" | "dive" | "wisperdive" | "hey" | "please" | "can" | "could"
             | "would" | "you" | "i" | "like" | "me" | "the" | "a" | "this" | "my" | "on"
             | "that" | "is" | "in" | "of" | "by" | "from" | "for" | "over" | "there" | "switch"
             | "go" | "take" | "jump" | "show" | "open" | "bring" | "pull" | "get" | "put"
@@ -202,8 +202,8 @@ pub(super) async fn classify(
         let w = &snapshot?.window;
         if !w.is_foreground
             || w.hwnd == 0
-            || buadive_uia::is_self_window(w)
-            || (subject == Topic::Tab && !buadive_uia::is_browser_process(&w.process_name))
+            || wisperdive_uia::is_self_window(w)
+            || (subject == Topic::Tab && !wisperdive_uia::is_browser_process(&w.process_name))
         {
             return None;
         }
