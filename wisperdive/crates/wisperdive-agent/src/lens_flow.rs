@@ -4,9 +4,9 @@
 //! captures a tight overlay-free crop ONLY when UIA lacks context, and formats structured
 //! ShowMe / AssistMe / DoIt prompt context (a gesture alone never grants authorization).
 
-use buadive_cursor::{LensGesture, LensMode, LensSelection, ScreenResolution};
-use buadive_providers::ChatImage;
-use buadive_uia::{Rect, UiNode, UiaEngine};
+use wisperdive_cursor::{LensGesture, LensMode, LensSelection, ScreenResolution};
+use wisperdive_providers::ChatImage;
+use wisperdive_uia::{Rect, UiNode, UiaEngine};
 
 #[derive(Debug, Clone)]
 pub struct ResolvedLensContext {
@@ -162,7 +162,7 @@ fn gesture_label(g: &LensGesture) -> &'static str {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use buadive_cursor::MonitorBinding;
+    use wisperdive_cursor::MonitorBinding;
 
     #[test]
     fn formats_show_me_assist_me_and_do_it_prompts_without_implicit_authorization() {
