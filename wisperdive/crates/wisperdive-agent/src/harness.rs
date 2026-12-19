@@ -7,17 +7,17 @@ use crate::prepare::SessionPreparer;
 use crate::task_record::{SendAuthVerdict, TaskRecord};
 use crate::verify::VerificationTracker;
 use anyhow::Result;
-use buadive_core::{
+use wisperdive_core::{
     diagnose_provider_error, diagnose_slow_turn, fnv1a_64, AppConfig, AttemptOutcome, AttemptSpan,
     CorrelationIds, FailureDiagnosis, ImageSourceKind, ImageTelemetry, RunTrace, SteerEvent,
     SteerSource, SteeringHub, TraceEvent, TraceEventKind, TraceStore, VerificationState,
 };
-use buadive_cursor::{emergency_release_all_inputs, DiveLensStore};
-use buadive_providers::{
+use wisperdive_cursor::{emergency_release_all_inputs, DiveLensStore};
+use wisperdive_providers::{
     extract_decision, AgentDecision, ChatImage, PlannedStep, ProviderEngine, StreamParseEvent,
     StreamingActionParser, TurnDelta, TurnRequest,
 };
-use buadive_uia::UiSnapshot;
+use wisperdive_uia::UiSnapshot;
 use parking_lot::RwLock;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -54,7 +54,7 @@ pub struct LiveStatus {
     pub tool_text: String,
     /// Expanded Row 3 log: recent tool calls with timings in this session
     pub tool_history: Vec<String>,
-    /// Row 4 in Dynamic Notch: latest response / answer transcript from BUADive
+    /// Row 4 in Dynamic Notch: latest response / answer transcript from WisperDive
     pub output_text: String,
     /// Timestamp when `output_text` was last updated (keeps notch gently open to read responses)
     pub output_updated_at: Option<Instant>,
@@ -174,7 +174,7 @@ pub struct AgentHarness {
     pub preparer: SessionPreparer,
     pub verifier: VerificationTracker,
     pub lens: DiveLensStore,
-    pub local_reflex: buadive_providers::LocalReflexClient,
+    pub local_reflex: wisperdive_providers::LocalReflexClient,
     pub observer: crate::observer::ObservationRing,
     pub context_sync: Option<Arc<dyn Fn(&str, Vec<String>) + Send + Sync>>,
     /// Optional native confirmation hook for consequential actions (e.g. un-bypassable Win32 Confirm dialog).
@@ -201,7 +201,7 @@ impl AgentHarness {
             preparer: SessionPreparer::new(),
             verifier: VerificationTracker::new(),
             lens: DiveLensStore::new(),
-            local_reflex: buadive_providers::LocalReflexClient::new(),
+            local_reflex: wisperdive_providers::LocalReflexClient::new(),
             observer: crate::observer::ObservationRing::new(),
             context_sync: None,
             confirm_handler: None,
@@ -269,7 +269,7 @@ impl AgentHarness {
         &self,
         cfg: &AppConfig,
         force: bool,
-    ) -> buadive_core::NetworkSnapshot {
+    ) -> wisperdive_core::NetworkSnapshot {
         let account = cfg.account_id(&cfg.provider);
         let providers = self.providers.for_account(account);
         let snap = if cfg.network_health_monitoring {
@@ -767,7 +767,7 @@ impl AgentHarness {
         let mut planned_ahead = false;
         let mut drawing_turns = 0;
         let mut strong_plan = String::new();
-        let app_notes = buadive_core::AppNotesStore::load();
+        let app_notes = wisperdive_core::AppNotesStore::load();
         'planning: loop {
             if cfg.model.trim().is_empty() {
                 final_summary = "No model selected. Choose a model in Settings.".into();
@@ -978,8 +978,8 @@ impl AgentHarness {
                     log("Resuming task", &input.text);
                     let mut window_note = String::new();
                     if let Some(win) = old.window {
-                        // Never auto-refocus BUA Dive's own companion window when resuming a task!
-                        if !buadive_uia::is_self_window(&win) {
+                        // Never auto-refocus WisperDive's own companion window when resuming a task!
+                        if !wisperdive_uia::is_self_window(&win) {
                             window_note = format!("Previously active window: {} ({}).", win.title, win.process_name);
                             // Check identity before restoring focus. A handle may have been recycled.
                             if pinned_hwnd.is_none() && win.hwnd != 0 && !win.process_name.is_empty()
@@ -1027,7 +1027,7 @@ impl AgentHarness {
                         snap = self.executor.uia.snapshot_window(hwnd, 90) => snap.ok(),
                     },
                     None if crate::local::is_scroll_command(&input.text)
-                        && last_snap.as_ref().is_some_and(|s| buadive_cursor::foreground_window_rect()
+                        && last_snap.as_ref().is_some_and(|s| wisperdive_cursor::foreground_window_rect()
                             .is_some_and(|w| w.0 == s.window.hwnd)) => last_snap.take(),
                     None if last_action_report.is_empty() && crate::local::early_launch(&input, Some(&self.executor.apps)).is_some() => None,
                     None => tokio::select! {
@@ -1783,7 +1783,7 @@ impl AgentHarness {
                     #[cfg(target_os = "linux")]
                     let early_navigation = started_on_partial
                         && input.source == SteerSource::VoicePartial
-                        && input.signal == buadive_core::SteerSignal::DirectLocal
+                        && input.signal == wisperdive_core::SteerSignal::DirectLocal
                         && ((tool == "window_control" && args["action"] == "workspace")
                             || (tool == "open_url" && controller::early_navigation_request(&input.text)));
                     let mut local_steered_in_flight = false;
@@ -2321,24 +2321,24 @@ impl AgentHarness {
             let visual_board = last_snap.as_ref().filter(|s| is_chess_snap(s)
                 && s.window.is_foreground && !s.window.rect.is_empty()
                 && !cfg.is_app_excluded(&s.window.process_name, &s.window.title)
-                && !buadive_uia::is_self_window(&s.window))
+                && !wisperdive_uia::is_self_window(&s.window))
                 .and_then(|s| {
                     let r = s.window.rect;
-                    if buadive_cursor::foreground_window_rect()? != (s.window.hwnd, r.left, r.top, r.right, r.bottom) {
+                    if wisperdive_cursor::foreground_window_rect()? != (s.window.hwnd, r.left, r.top, r.right, r.bottom) {
                         return None;
                     }
                     if let Some(c) = &self.executor.cursor { c.hide(); }
-                    let frame = buadive_cursor::capture_raw_bgra_frame(
-                        buadive_cursor::ScreenResolution::P720, buadive_cursor::ScreenshotScope::Region {
+                    let frame = wisperdive_cursor::capture_raw_bgra_frame(
+                        wisperdive_cursor::ScreenResolution::P720, wisperdive_cursor::ScreenshotScope::Region {
                             left:r.left, top:r.top, width:r.width(), height:r.height(),
                         }).ok()?;
                     crate::linux_board::detect(&frame)
                 });
             #[cfg(not(target_os = "linux"))]
-            let visual_board: Option<buadive_uia::Rect> = None;
+            let visual_board: Option<wisperdive_uia::Rect> = None;
             if pending_images.is_empty() {
                 if let Some(ref snap) = last_snap {
-                    let is_self = buadive_uia::is_self_process(&snap.window.process_name);
+                    let is_self = wisperdive_uia::is_self_process(&snap.window.process_name);
                     if !is_self && needs_canvas_vision(snap, &input.text, round) {
                         #[cfg(target_os = "linux")]
                         if let Some(c) = &self.executor.cursor { c.hide(); }
@@ -2351,32 +2351,32 @@ impl AgentHarness {
                         let cookie_game = false;
                         let res = if cfg!(target_os = "linux") && (is_chess || keyboard_game(snap) || cookie_game) {
                             if visual_board.is_some() && round > 1 {
-                                buadive_cursor::ScreenResolution::P480
+                                wisperdive_cursor::ScreenResolution::P480
                             } else {
-                                buadive_cursor::ScreenResolution::P720
+                                wisperdive_cursor::ScreenResolution::P720
                             }
                         } else if is_paint_draw || is_chess {
-                            buadive_cursor::ScreenResolution::P360
+                            wisperdive_cursor::ScreenResolution::P360
                         } else {
-                            buadive_cursor::ScreenResolution::P240
+                            wisperdive_cursor::ScreenResolution::P240
                         };
                         // On Chess.com / Lichess, crop directly to the 8x8 square board so pieces
                         // are 2x sharper at half the JPEG size (~12KB 360x360) for lightning-fast moves!
                         // Keep the surrounding controls visible on first inspection.
                         let scope = if is_chess && (!cfg!(target_os = "linux") || round > 1) {
                             visual_board.or_else(|| chess_board_rect(snap))
-                                .map(|br| buadive_cursor::ScreenshotScope::Region {
+                                .map(|br| wisperdive_cursor::ScreenshotScope::Region {
                                     left: br.left,
                                     top: br.top,
                                     width: br.width(),
                                     height: br.height(),
                                 })
-                                .unwrap_or(buadive_cursor::ScreenshotScope::Window)
+                                .unwrap_or(wisperdive_cursor::ScreenshotScope::Window)
                         } else {
-                            buadive_cursor::ScreenshotScope::Window
+                            wisperdive_cursor::ScreenshotScope::Window
                         };
                         let cap_t0 = Instant::now();
-                        if let Ok(shot) = buadive_cursor::capture_screenshot(res, scope, &[]) {
+                        if let Ok(shot) = wisperdive_cursor::capture_screenshot(res, scope, &[]) {
                             let enc_ms = cap_t0.elapsed().as_millis() as u64;
                             if is_paint_draw {
                                 paper = shot.blank_paper();
@@ -2451,7 +2451,7 @@ impl AgentHarness {
                 && matches!(input.source, SteerSource::VoiceFinal | SteerSource::VoicePartial);
             #[cfg(target_os = "linux")]
             let check_audience = spoken && input.is_final && round == 1
-                && !buadive_voice::audience::addressed(&input.text);
+                && !wisperdive_voice::audience::addressed(&input.text);
             #[cfg(target_os = "linux")]
             if check_audience {
                 turn_prompt.push_str(r#"This is live microphone speech. Natural requests, corrections, extra details, and follow-ups to earlier tasks are for you even without a name. Only for clear background conversation or speech to someone else, return exactly {"ignore":true} without a message or tools.
@@ -2589,7 +2589,7 @@ impl AgentHarness {
                 && pending_images.is_empty()
                 && !continuous_mode
                 && pinned_hwnd.is_none()
-                && buadive_providers::discover_local_reflex().is_ready()
+                && wisperdive_providers::discover_local_reflex().is_ready()
             {
                 if let Some(ref snap) = last_snap {
                     self.observer.record(snap.clone());
@@ -2611,7 +2611,7 @@ impl AgentHarness {
                             );
                         }
                         Ok(()) => {
-                            let unified_vision_ready = buadive_providers::discover_dive_vision().has_vision();
+                            let unified_vision_ready = wisperdive_providers::discover_dive_vision().has_vision();
                             let uia_blind = crate::reflex_guard::is_uia_blind_window(snap);
                             let mut vision_target_rect: Option<(i32, i32, i32, i32)> = None;
                             let mut used_vision_mode = false;
@@ -2619,9 +2619,9 @@ impl AgentHarness {
                             let reflex_res = if unified_vision_ready && uia_blind {
                                 // Mode B (`Dive-Vision-0.8B` local eyes): UIA-blind window (game/emulator/canvas)
                                 // -> capture one fast 360p frame and ground `click!x,y` / `annotate!x,y` locally!
-                                if let Ok(shot) = buadive_cursor::capture_screenshot(
-                                    buadive_cursor::ScreenResolution::P360,
-                                    buadive_cursor::ScreenshotScope::Window,
+                                if let Ok(shot) = wisperdive_cursor::capture_screenshot(
+                                    wisperdive_cursor::ScreenResolution::P360,
+                                    wisperdive_cursor::ScreenshotScope::Window,
                                     &[],
                                 ) {
                                     let rect = (
@@ -2634,7 +2634,7 @@ impl AgentHarness {
                                     used_vision_mode = true;
                                     tokio::time::timeout(
                                         Duration::from_millis(2200),
-                                        buadive_providers::shared_onejev().infer_vision_ril(
+                                        wisperdive_providers::shared_onejev().infer_vision_ril(
                                             &input.text,
                                             input.is_final,
                                             &shot.base64_data,
@@ -2656,10 +2656,10 @@ impl AgentHarness {
                                 // `Dive-Vision-0.8B` is installed, resolve it immediately via Mode B locally!
                                 if unified_vision_ready {
                                     if let Ok(Ok(ref r)) = first {
-                                        if matches!(r.decision, buadive_providers::ReflexDecision::FindVisual(_)) {
-                                            if let Ok(shot) = buadive_cursor::capture_screenshot(
-                                                buadive_cursor::ScreenResolution::P360,
-                                                buadive_cursor::ScreenshotScope::Window,
+                                        if matches!(r.decision, wisperdive_providers::ReflexDecision::FindVisual(_)) {
+                                            if let Ok(shot) = wisperdive_cursor::capture_screenshot(
+                                                wisperdive_cursor::ScreenResolution::P360,
+                                                wisperdive_cursor::ScreenshotScope::Window,
                                                 &[],
                                             ) {
                                                 let rect = (
@@ -2672,7 +2672,7 @@ impl AgentHarness {
                                                 used_vision_mode = true;
                                                 first = tokio::time::timeout(
                                                     Duration::from_millis(2200),
-                                                    buadive_providers::shared_onejev().infer_vision_ril(
+                                                    wisperdive_providers::shared_onejev().infer_vision_ril(
                                                         &input.text,
                                                         input.is_final,
                                                         &shot.base64_data,
@@ -2730,26 +2730,26 @@ impl AgentHarness {
                                             ),
                                         );
                                         match reply.decision {
-                                            buadive_providers::ReflexDecision::WaitSpeech => {
+                                            wisperdive_providers::ReflexDecision::WaitSpeech => {
                                                 // Never terminate an active run on local `wait_speech!`;
                                                 // fall through cleanly so speech continues uninterrupted.
                                             }
-                                            buadive_providers::ReflexDecision::Noop => {
+                                            wisperdive_providers::ReflexDecision::Noop => {
                                                 final_success = true;
                                                 final_summary = "Ready".into();
                                                 break;
                                             }
-                                            buadive_providers::ReflexDecision::Stop => {
+                                            wisperdive_providers::ReflexDecision::Stop => {
                                                 self.hub.request_cancel();
                                                 final_summary = "Stopped".into();
                                                 break;
                                             }
-                                            buadive_providers::ReflexDecision::Done(summary) => {
+                                            wisperdive_providers::ReflexDecision::Done(summary) => {
                                                 final_success = true;
                                                 final_summary = summary;
                                                 break;
                                             }
-                                            buadive_providers::ReflexDecision::Actions { steps: reflex_steps, done_summary } => {
+                                            wisperdive_providers::ReflexDecision::Actions { steps: reflex_steps, done_summary } => {
                                                 let mut all_ok = true;
                                                 let mut last_out = String::new();
                                                 for sa in reflex_steps {
@@ -2826,7 +2826,7 @@ impl AgentHarness {
                                                     break;
                                                 }
                                             }
-                                            buadive_providers::ReflexDecision::Confirm(sa) => {
+                                            wisperdive_providers::ReflexDecision::Confirm(sa) => {
                                                 let approved = !cfg.confirm_dialog_enabled
                                                     || self.confirm_handler.as_ref().is_some_and(|h| {
                                                         h(&sa.step.tool, &sa.step.args.to_string(), &input.text)
@@ -2857,12 +2857,12 @@ impl AgentHarness {
                                                     break;
                                                 }
                                             }
-                                            buadive_providers::ReflexDecision::FindVisual(target) => {
+                                            wisperdive_providers::ReflexDecision::FindVisual(target) => {
                                                 turn_prompt.push_str(&format!(
                                                     "\n[LOCAL REFLEX VISUAL TARGET]: Locate and act on \"{target}\" visually.\n"
                                                 ));
                                             }
-                                            buadive_providers::ReflexDecision::Escalate { kind, reason } => {
+                                            wisperdive_providers::ReflexDecision::Escalate { kind, reason } => {
                                                 tracing::debug!("Local Reflex escalated ({kind:?}): {reason}");
                                             }
                                         }
@@ -2917,7 +2917,7 @@ impl AgentHarness {
                 };
             }
 
-            let paint_plan = matches!(cfg.provider, buadive_core::ProviderKind::Codex)
+            let paint_plan = matches!(cfg.provider, wisperdive_core::ProviderKind::Codex)
                 && last_snap.as_ref().is_some_and(|s| s.window.process_name.eq_ignore_ascii_case("mspaint.exe"))
                 && (drawing_request(&input.text) || drawing_follow_up(&input.text));
             let reviewing_paint = paint_plan && verify_passes > 0 && !pending_images.is_empty();
@@ -2947,7 +2947,7 @@ impl AgentHarness {
                     .any(|kw| low.contains(kw))
             };
             let adaptive_effort_bump = cfg.ultra_fast_mode
-                && cfg.reasoning_effort == buadive_core::ReasoningEffort::None
+                && cfg.reasoning_effort == wisperdive_core::ReasoningEffort::None
                 && (!recovery_note.is_empty()
                     || repeat_count > 0
                     || parse_failures > 0
@@ -2969,7 +2969,7 @@ impl AgentHarness {
                         ),
                     ),
                 );
-                buadive_core::ReasoningEffort::Low
+                wisperdive_core::ReasoningEffort::Low
             } else {
                 cfg.reasoning_effort
             };
@@ -3023,7 +3023,7 @@ impl AgentHarness {
                 turn_effort,
             );
             // Only a successful, persistent turn can supply a previous frame.
-            let persistent = matches!(cfg.provider, buadive_core::ProviderKind::Antigravity | buadive_core::ProviderKind::Codex);
+            let persistent = matches!(cfg.provider, wisperdive_core::ProviderKind::Antigravity | wisperdive_core::ProviderKind::Codex);
             let reset_visual_session = needs_session || is_escalated_turn || !persistent;
             if reset_visual_session {
                 image_dedup = crate::verify::ImageDeduplicator::new();
@@ -3093,7 +3093,7 @@ impl AgentHarness {
             // Do not dispatch speculative tools for ambiguous microphone speech.
             #[cfg(target_os = "linux")]
             let stream_enabled = stream_enabled
-                && (!check_audience || buadive_voice::audience::direct_request(&input.text));
+                && (!check_audience || wisperdive_voice::audience::direct_request(&input.text));
             let (delta_tx, mut delta_rx) = mpsc::unbounded_channel::<TurnDelta>();
             let status_arc = Arc::clone(&self.live_status);
             let traces_stream = self.traces.clone();
@@ -3104,14 +3104,14 @@ impl AgentHarness {
             // Only stream answers that will not be held back for more speech or a game still in play.
             let stream_answer = !spoken && cfg.shows_answers_on_screen() && input.is_final && !continuous_mode
                 && !last_snap.as_ref().is_some_and(|s| should_reject_premature_chess_done(s, &input.text));
-            let (stream_act_tx, mut stream_act_rx) = mpsc::unbounded_channel::<buadive_providers::StreamedAction>();
+            let (stream_act_tx, mut stream_act_rx) = mpsc::unbounded_channel::<wisperdive_providers::StreamedAction>();
             // CLI providers stream `{"steps":[...]}` directly; BYOK providers support both
             // NDJSON `{"seq":1,"op":...}` and `{"thought":...,"steps":[...]}` via `StreamingActionParser::new()`.
             let steps_first = matches!(
                 cfg.provider,
-                buadive_core::ProviderKind::Codex
-                    | buadive_core::ProviderKind::Claude
-                    | buadive_core::ProviderKind::Antigravity
+                wisperdive_core::ProviderKind::Codex
+                    | wisperdive_core::ProviderKind::Claude
+                    | wisperdive_core::ProviderKind::Antigravity
             );
             #[cfg(target_os = "linux")]
             let mut preflight = last_snap.as_ref().filter(|s| stream_enabled && steps_first && model_ready
@@ -3127,7 +3127,7 @@ impl AgentHarness {
             let allow_thought_nav = cfg.speculative_thought_nav && stream_enabled && pinned_hwnd.is_none();
             let thought_nav_dedup: Arc<parking_lot::Mutex<Option<String>>> = Arc::new(parking_lot::Mutex::new(None));
             let thought_nav_dedup_bg = Arc::clone(&thought_nav_dedup);
-            let no_think_expected = turn_effort == buadive_core::ReasoningEffort::None;
+            let no_think_expected = turn_effort == wisperdive_core::ReasoningEffort::None;
             let step_for_stream = step;
             let stream_watcher = tokio::spawn(async move {
                 let mut json = String::new();
@@ -3150,7 +3150,7 @@ impl AgentHarness {
                     if matches!(&d, TurnDelta::Thought(_)) && let Some(expected) = preflight.take() {
                         let valid = Arc::clone(&directions_bg);
                         tokio::task::spawn_blocking(move || {
-                            if !buadive_uia::foreground_window().is_some_and(|w| crate::linux_gameplay::same_window(&expected, &w)) {
+                            if !wisperdive_uia::foreground_window().is_some_and(|w| crate::linux_gameplay::same_window(&expected, &w)) {
                                 valid.store(false, std::sync::atomic::Ordering::Release);
                             }
                         });
@@ -3194,7 +3194,7 @@ impl AgentHarness {
                                     }
                                     crate::thought_spec::SpeculativeHint::ReversibleNav { dedup_key, step } => {
                                         *thought_nav_dedup_bg.lock() = Some(dedup_key);
-                                        let _ = stream_act_tx.send(buadive_providers::StreamedAction {
+                                        let _ = stream_act_tx.send(wisperdive_providers::StreamedAction {
                                             seq: 9001,
                                             step,
                                             invalidates_elements: true,
@@ -3408,7 +3408,7 @@ impl AgentHarness {
                             ).await else { continue; };
                             if game_direction && (!directions.load(std::sync::atomic::Ordering::Acquire)
                                 || !crate::linux_gameplay::same_window(&snap.window, &w)
-                                || buadive_cursor::confirm_dialog_hwnd() != 0
+                                || wisperdive_cursor::confirm_dialog_hwnd() != 0
                                 || self.hub.is_paused() || !steer_rx.is_empty()) {
                                 continue;
                             }
@@ -4205,9 +4205,9 @@ impl AgentHarness {
                             .map(crate::numbers::build_som_candidates)
                             .unwrap_or_default();
                         let cap_t0 = Instant::now();
-                        if let Ok((shot, applied)) = buadive_cursor::capture_screenshot_with_som(
-                            buadive_cursor::ScreenResolution::P360,
-                            buadive_cursor::ScreenshotScope::Window,
+                        if let Ok((shot, applied)) = wisperdive_cursor::capture_screenshot_with_som(
+                            wisperdive_cursor::ScreenResolution::P360,
+                            wisperdive_cursor::ScreenshotScope::Window,
                             &[],
                             &cands,
                         ) {
@@ -4216,7 +4216,7 @@ impl AgentHarness {
                                 if let Some(ref s) = last_snap {
                                     self.executor.numbers.set(s.window.hwnd, applied.clone());
                                 }
-                                format!(" {}", buadive_cursor::format_som_legend(&applied))
+                                format!(" {}", wisperdive_cursor::format_som_legend(&applied))
                             } else {
                                 String::new()
                             };
@@ -4983,11 +4983,11 @@ impl AgentHarness {
                             if let Some(c) = &self.executor.cursor { c.hide(); }
                             if let Some(snap) = last_snap.as_ref().filter(|s|
                                 !cfg.is_app_excluded(&s.window.process_name, &s.window.title)
-                                && buadive_cursor::foreground_window_rect().is_some_and(|w| w.0 == s.window.hwnd))
+                                && wisperdive_cursor::foreground_window_rect().is_some_and(|w| w.0 == s.window.hwnd))
                             {
                                 let url = snap.nodes.iter().find(|n| n.role == "doc").and_then(|n| n.value.as_deref());
                                 let key = format!("{account_scope_key}|{}|{:?}|{}", snap.window.title, url, input.text);
-                                if let Ok(frame) = buadive_cursor::cv_watch::capture_cv_frame(Some(snap.window.hwnd)) {
+                                if let Ok(frame) = wisperdive_cursor::cv_watch::capture_cv_frame(Some(snap.window.hwnd)) {
                                     if let Some((x,y,w,height)) = view_baseline.delivered()
                                         .filter(|(k,_)| k == &key)
                                         .and_then(|(_,old)| crate::verify::recheck_region(old, &frame))
@@ -5081,9 +5081,9 @@ impl AgentHarness {
                         // Pinned test actions must not follow a foreground switch, including
                         // one that happened while the provider was still planning.
                         if let Some(hwnd) = pinned_hwnd {
-                            if buadive_cursor::foreground_window_rect().map(|w|w.0) != Some(hwnd) {
+                            if wisperdive_cursor::foreground_window_rect().map(|w|w.0) != Some(hwnd) {
                                 let _ = self.executor.focus_hwnd(hwnd);
-                                if buadive_cursor::foreground_window_rect().map(|w|w.0) != Some(hwnd) {
+                                if wisperdive_cursor::foreground_window_rect().map(|w|w.0) != Some(hwnd) {
                                     final_summary = "Sandbox lost focus. Stopped before sending input.".into();
                                     aborted = true;
                                     break;
@@ -5747,7 +5747,7 @@ impl AgentHarness {
     }
 
     fn record_snapshot_visit(&self, snap: &UiSnapshot) {
-        if buadive_uia::is_self_window(&snap.window) || snap.window.title.trim().is_empty() {
+        if wisperdive_uia::is_self_window(&snap.window) || snap.window.title.trim().is_empty() {
             return;
         }
         let doc_url = snap
@@ -5945,7 +5945,7 @@ async fn await_pending_speech_or_cancel(
 }
 
 fn is_unchanged_end(ev: &SteerEvent) -> bool {
-    !ev.text_changed || ev.signal == buadive_core::SteerSignal::UtteranceEnd
+    !ev.text_changed || ev.signal == wisperdive_core::SteerSignal::UtteranceEnd
 }
 
 fn confirms_partial(input: &SteerEvent, ev: &SteerEvent) -> bool {
@@ -5996,7 +5996,7 @@ fn apply_cumulative_voice_update(
     let replace = is_explicit_correction(&ev.text);
     #[cfg(target_os = "linux")]
     let replace = replace && (matches!(agenda::route(input, ev), Some(Change::Replace(_)))
-        || !buadive_voice::audience::follow_up(&ev.text));
+        || !wisperdive_voice::audience::follow_up(&ev.text));
     if replace {
         committed_prefix.clear();
         *input = ev.clone();
@@ -6159,9 +6159,9 @@ fn capture_visual_verify_frame(
     max_passes: usize,
 ) -> Option<(ChatImage, u32, u32, u64, String, String)> {
     let cap_t0 = Instant::now();
-    let shot = buadive_cursor::capture_screenshot(
-        buadive_cursor::ScreenResolution::P360,
-        buadive_cursor::ScreenshotScope::Window,
+    let shot = wisperdive_cursor::capture_screenshot(
+        wisperdive_cursor::ScreenResolution::P360,
+        wisperdive_cursor::ScreenshotScope::Window,
         &[],
     )
     .ok()?;
@@ -6411,7 +6411,7 @@ fn is_chess_snap(snap: &UiSnapshot) -> bool {
         || doc_url.contains("lichess.org")
 }
 
-pub(crate) fn chess_board_rect(snap: &UiSnapshot) -> Option<buadive_uia::Rect> {
+pub(crate) fn chess_board_rect(snap: &UiSnapshot) -> Option<wisperdive_uia::Rect> {
     if !is_chess_snap(snap) {
         return None;
     }
@@ -6434,7 +6434,7 @@ pub(crate) fn chess_board_rect(snap: &UiSnapshot) -> Option<buadive_uia::Rect> {
             })?;
             let size = settings.rect.left - avatar.rect.left;
             let top = avatar.rect.bottom + 20;
-            Some(buadive_uia::Rect {
+            Some(wisperdive_uia::Rect {
                 left: avatar.rect.left,
                 top,
                 right: avatar.rect.left + size,
@@ -6582,7 +6582,7 @@ fn chess_board_hint(snap: &UiSnapshot) -> Option<String> {
     Some(board_hint(snap, chess_board_rect(snap)?))
 }
 
-fn board_hint(snap: &UiSnapshot, board_rect: buadive_uia::Rect) -> String {
+fn board_hint(snap: &UiSnapshot, board_rect: wisperdive_uia::Rect) -> String {
     let w = board_rect.width() as f64;
     let h = board_rect.height() as f64;
     let files = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
@@ -6674,7 +6674,7 @@ pub(crate) fn is_canvas_app_snap(snap: &UiSnapshot) -> bool {
 }
 
 fn keyboard_game(snap: &UiSnapshot) -> bool {
-    buadive_uia::is_browser_process(&snap.window.process_name)
+    wisperdive_uia::is_browser_process(&snap.window.process_name)
         && snap.window.title.to_ascii_lowercase().split(|c: char| !c.is_alphanumeric())
             .any(|s| matches!(s, "tetris" | "tetrio"))
 }
@@ -6758,7 +6758,7 @@ struct Progress {
     #[cfg(target_os = "linux")]
     input_since_capture: bool,
     #[cfg(target_os = "linux")]
-    last_capture: Option<((u32, u32), buadive_cursor::LumaFrame)>,
+    last_capture: Option<((u32, u32), wisperdive_cursor::LumaFrame)>,
 }
 
 impl Progress {
@@ -6793,7 +6793,7 @@ impl Progress {
     #[cfg(target_os = "linux")]
     fn observe_input(
         &mut self, action: &PlannedStep, effect: bool, settled_pixels: bool,
-        capture: Option<((u32, u32), buadive_cursor::LumaFrame)>,
+        capture: Option<((u32, u32), wisperdive_cursor::LumaFrame)>,
     ) -> bool {
         let input = Self::visual_input(&action.tool);
         self.input_since_capture |= input;
@@ -6807,7 +6807,7 @@ impl Progress {
                     }
                     // Ignore desktop chrome and isolated blinking pixels, while
                     // retaining small, high-contrast changes on a canvas.
-                    use buadive_cursor::cv_watch::{CV_H, CV_W};
+                    use wisperdive_cursor::cv_watch::{CV_H, CV_W};
                     let body = CV_W * 5..CV_W * (CV_H - 2);
                     frame.luma[body.clone()].iter().zip(&prev.luma[body])
                         .filter(|(a, b)| a.abs_diff(**b) >= 32).take(6).count() == 6
@@ -6876,7 +6876,7 @@ fn productive_tasks_continue_beyond_24_but_idle_plans_stop() {
 #[cfg(all(test, target_os = "linux"))]
 mod linux_progress_tests {
     use super::*;
-    use buadive_cursor::cv_watch::{CV_H, CV_W, LumaFrame};
+    use wisperdive_cursor::cv_watch::{CV_H, CV_W, LumaFrame};
 
     fn step(tool: &str) -> PlannedStep {
         PlannedStep { tool: tool.into(), args: serde_json::json!({}) }
@@ -7081,7 +7081,7 @@ fn drawing_follow_up(goal: &str) -> bool {
 }
 
 fn has_prefix(word: &str, prefixes: &[&str]) -> bool {
-    let word = buadive_core::romanian::fold(&word.to_lowercase());
+    let word = wisperdive_core::romanian::fold(&word.to_lowercase());
     prefixes.iter().any(|p| word.starts_with(p))
 }
 
@@ -7105,7 +7105,7 @@ pub fn standby_system_prompt(cfg: &AppConfig) -> String {
     build_turn_system_prompt(cfg, &cfg.model, cfg.reasoning_effort)
 }
 
-fn build_turn_system_prompt(cfg: &AppConfig, model: &str, effort: buadive_core::ReasoningEffort) -> String {
+fn build_turn_system_prompt(cfg: &AppConfig, model: &str, effort: wisperdive_core::ReasoningEffort) -> String {
     let base = crate::model_profile::ModelPromptProfile::for_model(&cfg.provider, model, effort)
         .build_system_prompt(crate::prompt::core_system_prompt());
     if cfg.shows_answers_on_screen() {
@@ -7116,8 +7116,8 @@ fn build_turn_system_prompt(cfg: &AppConfig, model: &str, effort: buadive_core::
 }
 
 #[cfg(target_os = "linux")]
-fn replenish_stopped_codex(provider: &buadive_core::ProviderKind, stopped: bool) -> bool {
-    stopped && *provider == buadive_core::ProviderKind::Codex
+fn replenish_stopped_codex(provider: &wisperdive_core::ProviderKind, stopped: bool) -> bool {
+    stopped && *provider == wisperdive_core::ProviderKind::Codex
 }
 
 fn should_prewarm_standby_session(turns_in_session: usize, precompact_trigger_turn: usize) -> bool {
@@ -7360,7 +7360,7 @@ mod tests {
 
     #[test]
     fn attaches_canvas_auto_vision_for_excalidraw_even_with_many_toolbar_nodes() {
-        use buadive_uia::{UiNode, WindowInfo};
+        use wisperdive_uia::{UiNode, WindowInfo};
         let mut snap = UiSnapshot::default();
         snap.window = WindowInfo {
             title: "Main: Excalidraw Whiteboard".into(),
@@ -7375,8 +7375,8 @@ mod tests {
                 automation_id: String::new(),
                 value: None,
                 state: None,
-                rect: buadive_uia::Rect::default(),
-                actions: vec![buadive_uia::UiAction::Invoke],
+                rect: wisperdive_uia::Rect::default(),
+                actions: vec![wisperdive_uia::UiAction::Invoke],
                 has_focus: false,
                 is_enabled: true,
                 runtime_id: Vec::new(),
@@ -7393,7 +7393,7 @@ mod tests {
 
     #[test]
     fn computes_exact_ms_paint_palette_swatch_coordinates() {
-        use buadive_uia::{Rect, UiNode};
+        use wisperdive_uia::{Rect, UiNode};
         let node = |name: &str, cx: i32, cy: i32| UiNode {
             id: "e1".into(),
             role: "rad".into(),
@@ -7535,7 +7535,7 @@ mod tests {
 
     #[test]
     fn computes_dynamic_chess_blender_and_excalidraw_layout_hints() {
-        use buadive_uia::{Rect, UiNode, WindowInfo};
+        use wisperdive_uia::{Rect, UiNode, WindowInfo};
 
         // 1. Chess.com 1088x1088 square board
         let mut chess = UiSnapshot::default();
@@ -7639,7 +7639,7 @@ mod tests {
 
     #[test]
     fn chess_live_game_state_detects_turn_and_checkmate() {
-        use buadive_uia::{Rect, UiNode};
+        use wisperdive_uia::{Rect, UiNode};
         let txt = |name: &str| UiNode {
             id: "e1".into(),
             role: "text".into(),
@@ -7676,7 +7676,7 @@ mod tests {
 
     #[test]
     fn rejects_premature_chess_done_until_game_over_visible() {
-        use buadive_uia::{Rect, UiNode, WindowInfo};
+        use wisperdive_uia::{Rect, UiNode, WindowInfo};
         let mut snap = UiSnapshot::default();
         snap.window = WindowInfo {
             title: "Main: Play Chess Online - Chess.com".into(),
@@ -8007,7 +8007,7 @@ fn strips_premature_inline_done_after_navigation_or_observation() {
             mk("open_url", serde_json::json!({"url": "https://docs.new"})),
             mk("done", serde_json::json!({"summary": "Opened doc and wrote bullets."})),
         ],
-        "Open a new Google Doc (docs.new) and write a 3-bullet summary of BUA Dive.",
+        "Open a new Google Doc (docs.new) and write a 3-bullet summary of WisperDive.",
         false
     ).is_some());
 
@@ -8055,7 +8055,7 @@ fn strips_premature_inline_done_after_navigation_or_observation() {
 #[test]
 fn rejects_zero_action_hallucinated_done_for_action_goals() {
     assert!(should_reject_unexecuted_done(
-        "Open https://github.com/AliSharjeell/BUADive, scroll down 600px, click the Issues tab, then click Code",
+        "Open https://github.com/codesbyashmit/Project-Sasha, scroll down 600px, click the Issues tab, then click Code",
         "Scrolled down and back up, opened Issues, then returned to Code."
     ));
     assert!(should_reject_unexecuted_done(
@@ -8063,7 +8063,7 @@ fn rejects_zero_action_hallucinated_done_for_action_goals() {
         "The result is 56."
     ));
     assert!(should_reject_unexecuted_done(
-        "Open https://github.com/AliSharjeell/BUADive and highlight its star count on screen without clicking the Star button.",
+        "Open https://github.com/codesbyashmit/Project-Sasha and highlight its star count on screen without clicking the Star button.",
         "annotated"
     ));
     assert!(!should_reject_unexecuted_done(
@@ -8221,7 +8221,7 @@ fn should_retarget_scroll(
     before: Option<&UiSnapshot>,
     after: Option<&UiSnapshot>,
     point: Option<(i32, i32)>,
-    region: Option<buadive_uia::Rect>,
+    region: Option<wisperdive_uia::Rect>,
 ) -> bool {
     let (Some(old), Some(new), Some((x,y)), Some(previous)) = (before,after,point,region) else { return false };
     let url = |snap: &UiSnapshot| snap.nodes.iter().find(|n| n.role == "doc").and_then(|n| n.value.clone());
@@ -8286,8 +8286,8 @@ impl LastObservation {
 
 #[derive(Default)]
 struct ViewBaseline {
-    delivered: Option<(String, buadive_cursor::cv_watch::LumaFrame)>,
-    queued: Option<(String, buadive_cursor::cv_watch::LumaFrame)>,
+    delivered: Option<(String, wisperdive_cursor::cv_watch::LumaFrame)>,
+    queued: Option<(String, wisperdive_cursor::cv_watch::LumaFrame)>,
 }
 
 impl ViewBaseline {
@@ -8296,7 +8296,7 @@ impl ViewBaseline {
         self.queued = None;
     }
 
-    fn queue(&mut self, view: Option<(String, buadive_cursor::cv_watch::LumaFrame)>) {
+    fn queue(&mut self, view: Option<(String, wisperdive_cursor::cv_watch::LumaFrame)>) {
         if view.is_some() {
             self.queued = view;
         }
@@ -8305,27 +8305,27 @@ impl ViewBaseline {
     fn take_for_turn(
         &mut self,
         reset_session: bool,
-    ) -> Option<(String, buadive_cursor::cv_watch::LumaFrame)> {
+    ) -> Option<(String, wisperdive_cursor::cv_watch::LumaFrame)> {
         if reset_session {
             self.delivered = None;
         }
         self.queued.take()
     }
 
-    fn commit_delivered(&mut self, sent: Option<(String, buadive_cursor::cv_watch::LumaFrame)>) {
+    fn commit_delivered(&mut self, sent: Option<(String, wisperdive_cursor::cv_watch::LumaFrame)>) {
         if sent.is_some() {
             self.delivered = sent;
         }
     }
 
-    fn delivered(&self) -> Option<&(String, buadive_cursor::cv_watch::LumaFrame)> {
+    fn delivered(&self) -> Option<&(String, wisperdive_cursor::cv_watch::LumaFrame)> {
         self.delivered.as_ref()
     }
 }
 
 #[test]
 fn view_baseline_survives_intervening_turns_and_ignores_failed_delivery() {
-    use buadive_cursor::cv_watch::{LumaFrame, CV_H, CV_W};
+    use wisperdive_cursor::cv_watch::{LumaFrame, CV_H, CV_W};
     let frame = || LumaFrame::from_luma(7, (0, 0, 1280, 720), vec![12; CV_W * CV_H]);
     let mut vb = ViewBaseline::default();
     vb.queue(Some(("k1".into(), frame())));
@@ -8352,7 +8352,7 @@ fn view_baseline_survives_intervening_turns_and_ignores_failed_delivery() {
 #[cfg(target_os = "linux")]
 #[test]
 fn only_stopped_codex_needs_an_early_standby() {
-    use buadive_core::ProviderKind;
+    use wisperdive_core::ProviderKind;
     assert!(replenish_stopped_codex(&ProviderKind::Codex, true));
     assert!(!replenish_stopped_codex(&ProviderKind::Codex, false));
     assert!(!replenish_stopped_codex(&ProviderKind::Claude, true));
