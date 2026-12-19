@@ -2,7 +2,7 @@
 //! The caller owns focus checks, key delivery, cancellation and the idle timeout.
 //! A single picture, even a perfect grid with four colored squares, cannot start play.
 
-use buadive_cursor::RawBgraFrame;
+use wisperdive_cursor::RawBgraFrame;
 
 const W: usize = 10;
 const H: usize = 20;
