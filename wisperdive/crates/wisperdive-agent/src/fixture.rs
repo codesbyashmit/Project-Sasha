@@ -5,8 +5,8 @@
 //! effect timestamp inside the fixture so tests never touch the real desktop and never infer
 //! visible effects from tool return timestamps.
 
-use buadive_core::{SteerEvent, VerificationState};
-use buadive_uia::{Rect, UiAction, UiLayer, UiNode, UiSnapshot, WindowInfo};
+use wisperdive_core::{SteerEvent, VerificationState};
+use wisperdive_uia::{Rect, UiAction, UiLayer, UiNode, UiSnapshot, WindowInfo};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::time::Instant;
@@ -597,7 +597,7 @@ mod tests {
 
     #[test]
     fn stop_during_active_attempt_marks_span_explicitly_without_silent_success() {
-        use buadive_core::{AttemptOutcome, CorrelationIds, RunTrace, TraceStore};
+        use wisperdive_core::{AttemptOutcome, CorrelationIds, RunTrace, TraceStore};
         let store = TraceStore::new();
         let run_id = store.start_run(RunTrace::new("Scroll article", "antigravity", "gemini-helium", "low"));
         let a1 = store.start_attempt(
@@ -610,7 +610,7 @@ mod tests {
             },
         );
         store.update_attempt(&run_id, a1, |s| {
-            buadive_core::AttemptSpan::record_earliest(&mut s.native_input_ms, 85);
+            wisperdive_core::AttemptSpan::record_earliest(&mut s.native_input_ms, 85);
         });
         // Stop fires while action is still in flight -> closes open attempt explicitly!
         store.close_open_attempts(&run_id, AttemptOutcome::Cancelled, 110, "stopped mid-action");
