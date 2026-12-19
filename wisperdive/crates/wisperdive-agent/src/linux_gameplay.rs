@@ -5,9 +5,9 @@ use crate::{
     linux_blocks::{Controller, Step},
 };
 use anyhow::{Result, ensure};
-use buadive_core::{AppConfig, SteerEvent, SteerSource, SteeringHub};
-use buadive_cursor::{ScreenResolution, ScreenshotScope, capture_raw_bgra_frame};
-use buadive_uia::{UiSnapshot, WindowInfo};
+use wisperdive_core::{AppConfig, SteerEvent, SteerSource, SteeringHub};
+use wisperdive_cursor::{ScreenResolution, ScreenshotScope, capture_raw_bgra_frame};
+use wisperdive_uia::{UiSnapshot, WindowInfo};
 use std::time::{Duration, Instant};
 
 pub fn blocks_requested(input: &SteerEvent) -> bool {
@@ -86,8 +86,8 @@ pub fn eligible(snap: &UiSnapshot, cfg: &AppConfig) -> bool {
         && !win.rect.is_empty()
         && !snap.is_excluded_window
         && !cfg.is_app_excluded(&win.process_name, &win.title)
-        && !buadive_uia::is_self_window(win)
-        && buadive_uia::is_browser_process(&win.process_name)
+        && !wisperdive_uia::is_self_window(win)
+        && wisperdive_uia::is_browser_process(&win.process_name)
         && win
             .title
             .to_lowercase()
@@ -131,7 +131,7 @@ pub fn track_origin(
 pub async fn next_instruction(
     rx: &mut tokio::sync::broadcast::Receiver<SteerEvent>,
 ) -> Option<SteerEvent> {
-    use buadive_core::SteerSignal;
+    use wisperdive_core::SteerSignal;
     loop {
         match rx.recv().await {
             Ok(ev)
@@ -178,7 +178,7 @@ async fn observe(win: &WindowInfo, mut controller: Controller) -> Result<(Contro
     let expected = win.clone();
     tokio::task::spawn_blocking(move || {
         ensure!(
-            buadive_uia::foreground_window().is_some_and(|w| same_window(&expected, &w)),
+            wisperdive_uia::foreground_window().is_some_and(|w| same_window(&expected, &w)),
             "Game lost focus"
         );
         let r = expected.rect;
@@ -258,7 +258,7 @@ pub async fn play(
                     let live = executor.uia.foreground_window_info().await?;
                     ensure!(
                         same_window(window, &live)
-                            && buadive_cursor::confirm_dialog_hwnd() == 0
+                            && wisperdive_cursor::confirm_dialog_hwnd() == 0
                             && !hub.is_cancelled()
                             && !hub.is_paused()
                             && hub.intent_generation() == intent,
@@ -325,7 +325,7 @@ mod tests {
     fn only_a_full_play_request_enables_autonomous_moves() {
         for s in [
             "Go play some Tetris.",
-            "Hey Dive, play some Tetros.",
+            "Hey WisperDive, play some Tetros.",
             "play tetris until I say stop",
             "Spil Tetris",
         ] {
@@ -356,7 +356,7 @@ mod tests {
             false,
         );
         assert!(cookie_origin(&snap, opened));
-        snap.nodes.push(buadive_uia::UiNode {
+        snap.nodes.push(wisperdive_uia::UiNode {
             role: "doc".into(),
             value: Some("about:other".into()),
             ..Default::default()
