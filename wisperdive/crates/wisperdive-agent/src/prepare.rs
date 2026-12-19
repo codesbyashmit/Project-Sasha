@@ -4,9 +4,9 @@
 //! lightweight network health checking the moment activation or filler speech begins —
 //! skipping work that is already fresh and cancelling cleanly on Stop.
 
-use buadive_core::{AppConfig, NetworkSnapshot, SteeringHub};
-use buadive_providers::ProviderEngine;
-use buadive_uia::{UiSnapshot, UiaEngine};
+use wisperdive_core::{AppConfig, NetworkSnapshot, SteeringHub};
+use wisperdive_providers::ProviderEngine;
+use wisperdive_uia::{UiSnapshot, UiaEngine};
 use parking_lot::Mutex;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -135,7 +135,7 @@ impl SessionPreparer {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use buadive_uia::WindowInfo;
+    use wisperdive_uia::WindowInfo;
 
     #[test]
     fn reuses_fresh_snapshot_and_drops_stale_or_invalidated_ones() {
