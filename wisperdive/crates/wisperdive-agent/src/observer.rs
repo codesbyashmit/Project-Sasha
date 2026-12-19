@@ -5,7 +5,7 @@
 //! **zero idle CPU/GPU spin** (pure `watch::Receiver::changed()` wakeups) and without ever
 //! clobbering live `eN` element bindings in `UiaEngine`.
 
-use buadive_uia::{UiSnapshot, UiaChangeSignal, UiaEngine};
+use wisperdive_uia::{UiSnapshot, UiaChangeSignal, UiaEngine};
 use parking_lot::RwLock;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
