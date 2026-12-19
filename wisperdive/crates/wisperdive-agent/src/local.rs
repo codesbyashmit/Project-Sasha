@@ -2,8 +2,8 @@
 //! multi-clause prefixes ("open docs and type ...", "open blender, delete cube").
 //! Also resolves installed Windows apps via `AppCatalog` so ANY installed app
 //! launches in <25ms mid-sentence while the user is still speaking!
-use buadive_cursor::AppCatalog;
-use buadive_uia::UiSnapshot;
+use wisperdive_cursor::AppCatalog;
+use wisperdive_uia::UiSnapshot;
 use serde_json::{json, Value};
 
 #[derive(Debug, Clone, PartialEq)]
@@ -16,9 +16,9 @@ pub struct LocalLaunch {
 }
 
 fn command(goal: &str) -> String {
-    if let Some(english) = buadive_core::russian::command(goal)
-        .or_else(|| buadive_core::arabic::command(goal))
-        .or_else(|| buadive_core::romanian::command(goal))
+    if let Some(english) = wisperdive_core::russian::command(goal)
+        .or_else(|| wisperdive_core::arabic::command(goal))
+        .or_else(|| wisperdive_core::romanian::command(goal))
     {
         return english;
     }
@@ -164,7 +164,7 @@ fn is_self_app_alias(name: &str) -> bool {
         .chars()
         .filter(|c| c.is_ascii_alphanumeric())
         .collect();
-    matches!(compact.as_str(), "buadive" | "buadiveexe" | "buadivecomputer")
+    matches!(compact.as_str(), "wisperdive" | "wisperdiveexe" | "wisperdivecomputer")
 }
 
 /// Instant target-return / tab-switch resolver for `"go back to whatsapp"`, `"return to youtube"`,
@@ -246,7 +246,7 @@ fn switch_target_action(
         }
     }
 
-    // Skip generic pronouns, STT mishearings like "our screen", and self ("BUA Dive")
+    // Skip generic pronouns, STT mishearings like "our screen", and self ("WisperDive")
     if target.len() < 2
         || is_self_app_alias(target)
         || matches!(
@@ -823,10 +823,10 @@ fn direct_folder_or_web_search(goal: &str, is_final: bool) -> Option<LocalLaunch
 /// Dispatches unambiguous launches immediately — including mid-sentence prefixes like
 /// "open google docs and", "open calculator and", or "open blender, delete the cube"
 /// so the browser or desktop app opens in <25ms WHILE the user keeps speaking!
-pub fn early_launch(input: &buadive_core::SteerEvent, apps: Option<&AppCatalog>) -> Option<LocalLaunch> {
+pub fn early_launch(input: &wisperdive_core::SteerEvent, apps: Option<&AppCatalog>) -> Option<LocalLaunch> {
     #[cfg(target_os = "linux")]
-    if !input.is_final && input.source == buadive_core::SteerSource::VoicePartial
-        && input.signal == buadive_core::SteerSignal::DirectLocal
+    if !input.is_final && input.source == wisperdive_core::SteerSource::VoicePartial
+        && input.signal == wisperdive_core::SteerSignal::DirectLocal
         && let Some(args) = absolute_workspace(&input.text)
     {
         return Some(LocalLaunch { tool: "window_control", args, has_trailing_clause: true });
@@ -1122,11 +1122,11 @@ pub(crate) fn click_unique_menu_link(goal: &str, snap: &UiSnapshot) -> Option<Lo
     };
 
     // First look strictly inside open menu overlays (`UiLayer::Menu`)!
-    let menu_hits: Vec<&buadive_uia::UiNode> = snap
+    let menu_hits: Vec<&wisperdive_uia::UiNode> = snap
         .nodes
         .iter()
         .filter(|n| {
-            matches!(n.layer, Some(buadive_uia::UiLayer::Menu))
+            matches!(n.layer, Some(wisperdive_uia::UiLayer::Menu))
                 && matches!(n.role.as_str(), "link" | "menu" | "item" | "btn")
                 && n.is_enabled
                 && !n.is_protected
@@ -1137,7 +1137,7 @@ pub(crate) fn click_unique_menu_link(goal: &str, snap: &UiSnapshot) -> Option<Lo
     if menu_hits.len() == 1 {
         let node = menu_hits[0];
         let args = json!({"id": node.id, "name": node.name});
-        if !buadive_providers::is_consequential_step("click", &args) {
+        if !wisperdive_providers::is_consequential_step("click", &args) {
             return Some(LocalLaunch {
                 tool: "click",
                 args,
@@ -1183,7 +1183,7 @@ pub(crate) fn click_visible_button(goal: &str, snap: &UiSnapshot) -> Option<Loca
         return None;
     }
     let args = json!({"id": node.id, "name": node.name});
-    if buadive_providers::is_consequential_step("click", &args) {
+    if wisperdive_providers::is_consequential_step("click", &args) {
         return None;
     }
     Some(LocalLaunch {
@@ -1314,7 +1314,7 @@ mod tests {
     use super::*;
     #[test]
     fn location_questions_highlight_one_visible_match_without_opening_it() {
-        let make = |name: &str, top| serde_json::from_value::<buadive_uia::UiNode>(json!({
+        let make = |name: &str, top| serde_json::from_value::<wisperdive_uia::UiNode>(json!({
             "id": format!("e{top}"), "role":"item", "name":name, "actions":[],
             "rect":{"left":12, "top":top, "right":252, "bottom":top+24}
         })).unwrap();
@@ -1342,7 +1342,7 @@ mod tests {
 
     #[test]
     fn launch_at_a_clear_clause_boundary() {
-        use buadive_core::SteerEvent;
+        use wisperdive_core::SteerEvent;
         let partial = |text| SteerEvent::voice_partial(text, text, 3);
         let final_ev = |text| SteerEvent::voice_final(text, 6);
 
@@ -1394,7 +1394,7 @@ mod tests {
 
     #[test]
     fn fast_paths_scroll_nav_and_youtube_video_queries() {
-        use buadive_core::SteerEvent;
+        use wisperdive_core::SteerEvent;
         let final_ev = |text| SteerEvent::voice_final(text, 6);
         let partial_ev = |text| SteerEvent::voice_partial(text, text, 4);
 
@@ -1491,7 +1491,7 @@ mod tests {
 
     #[test]
     fn disambiguates_go_back_history_vs_go_back_to_target_and_blocks_partial_alt_left() {
-        use buadive_core::SteerEvent;
+        use wisperdive_core::SteerEvent;
         let partial = |text| SteerEvent::voice_partial(text, text, 3);
         let final_ev = |text| SteerEvent::voice_final(text, 5);
 
@@ -1523,14 +1523,14 @@ mod tests {
         assert_eq!(wa_multi.args["target"], "whatsapp");
         assert!(wa_multi.has_trailing_clause);
 
-        // Returning to desktop app or browser works too, and NEVER targets BUA Dive itself!
+        // Returning to desktop app or browser works too, and NEVER targets WisperDive itself!
         let paint = early_launch(&final_ev("Switch back to Paint"), None).unwrap();
         assert_eq!(paint.tool, "switch_tab");
         assert_eq!(paint.args["fallback_app"], "paint");
         let br = early_launch(&final_ev("Go back to my browser"), None).unwrap();
         assert_eq!(br.tool, "window_control");
         assert_eq!(br.args["title"], "browser");
-        assert!(early_launch(&final_ev("Go back to BUA Dive"), None).is_none());
+        assert!(early_launch(&final_ev("Go back to WisperDive"), None).is_none());
 
         // Demo-grade generalized mid-sentence launches:
         let lofi = early_launch(&final_ev("Open lofi music in YouTube"), None).unwrap();
@@ -1581,7 +1581,7 @@ mod tests {
 
     #[test]
     fn arabic_commands_use_the_same_local_actions() {
-        let event = |text: &str| buadive_core::SteerEvent::voice_final(text, text.split_whitespace().count());
+        let event = |text: &str| wisperdive_core::SteerEvent::voice_final(text, text.split_whitespace().count());
         for (text, tool, trailing) in [
             ("افتح الحاسبة.", "open_app", false),
             ("افتح التحميلات.", "open_path", false),
@@ -1601,7 +1601,7 @@ mod tests {
 
     #[test]
     fn russian_commands_use_the_same_local_actions() {
-        let event = |text: &str| buadive_core::SteerEvent::voice_final(text, text.split_whitespace().count());
+        let event = |text: &str| wisperdive_core::SteerEvent::voice_final(text, text.split_whitespace().count());
         for (text, tool, trailing) in [
             ("Открой калькулятор.", "open_app", false),
             ("Открой загрузки.", "open_path", false),
@@ -1621,7 +1621,7 @@ mod tests {
 
     #[test]
     fn romanian_commands_use_the_same_local_actions() {
-        let event = |text: &str| buadive_core::SteerEvent::voice_final(text, text.split_whitespace().count());
+        let event = |text: &str| wisperdive_core::SteerEvent::voice_final(text, text.split_whitespace().count());
         for (text, tool, trailing) in [
             ("Deschide calculatorul.", "open_app", false),
             ("Deschide descărcările.", "open_path", false),
@@ -1639,7 +1639,7 @@ mod tests {
         }
         // Heard while "Salut, deschide folderul descărcări" is still being said.
         for text in ["Salut, deschide fur.", "Salut, deschide folderul."] {
-            let half = buadive_core::SteerEvent::voice_partial(text, text, 3);
+            let half = wisperdive_core::SteerEvent::voice_partial(text, text, 3);
             assert!(early_launch(&half, None).is_none(), "{text}");
         }
     }
@@ -1647,10 +1647,10 @@ mod tests {
     #[test]
     fn launches_immediately_through_cohere_pause_punctuation_and_clicks_visible_button() {
         let partial = |text: &str| {
-            buadive_core::SteerEvent::voice_partial(text, text, text.split_whitespace().count())
+            wisperdive_core::SteerEvent::voice_partial(text, text, text.split_whitespace().count())
         };
         let final_ev = |text: &str| {
-            buadive_core::SteerEvent::voice_final(text, text.split_whitespace().count())
+            wisperdive_core::SteerEvent::voice_final(text, text.split_whitespace().count())
         };
 
         // Exact Cohere 2 live partial transcripts from real logs
@@ -1673,11 +1673,11 @@ mod tests {
         assert!(ttt.has_trailing_clause);
 
         let mut snap = UiSnapshot::default();
-        snap.nodes.push(buadive_uia::UiNode {
+        snap.nodes.push(wisperdive_uia::UiNode {
             id: "e56".into(),
             role: "btn".into(),
             name: "Show full message".into(),
-            rect: buadive_uia::Rect {
+            rect: wisperdive_uia::Rect {
                 left: 100,
                 top: 200,
                 right: 220,
@@ -1705,7 +1705,7 @@ fn corrections_only_strip_no_before_an_exact_wheel_request() {
 
 #[test]
 fn locate_real_spoken_metrics_without_clicking_them() {
-    use buadive_uia::{UiNode, Rect};
+    use wisperdive_uia::{UiNode, Rect};
     let q = "Uh, can you show me where I can see the number of contributions in the last year?";
     assert_eq!(location_query(q).as_deref(), Some("contributions in the last year"));
     let mut snap = UiSnapshot::default();
@@ -1718,7 +1718,7 @@ fn locate_real_spoken_metrics_without_clicking_them() {
 
 #[test]
 fn navigation_retirement_does_not_discard_trailing_work() {
-    let snap = UiSnapshot { nodes:vec![buadive_uia::UiNode {
+    let snap = UiSnapshot { nodes:vec![wisperdive_uia::UiNode {
         role:"doc".into(), value:Some("https://www.youtube.com/".into()), ..Default::default()
     }],..Default::default() };
     assert!(navigation_reached("Uh, can you open YouTube?", &snap));
@@ -1736,7 +1736,7 @@ pub(crate) fn absolute_workspace(text: &str) -> Option<Value> {
 #[cfg(target_os = "linux")]
 fn desktop_command(cmd: &str) -> Option<Value> {
     let mut cmd = cmd;
-    while let Some(tail) = ["skydive", "sky dive", "bua dive", "buadive", "dive", "please", "can you", "could you", "i want you to", "i need you to", "i'd like you to"]
+    while let Some(tail) = ["skydive", "sky dive", "bua dive", "wisperdive", "dive", "please", "can you", "could you", "i want you to", "i need you to", "i'd like you to"]
         .iter().find_map(|p| cmd.strip_prefix(p).filter(|tail| tail.starts_with([' ', ',']))) {
         cmd = tail.trim_start_matches([' ', ',']);
     }
@@ -1783,7 +1783,7 @@ fn desktop_command(cmd: &str) -> Option<Value> {
 #[cfg(all(test, target_os = "linux"))]
 #[test]
 fn early_workspace_needs_a_voice_clause_and_an_absolute_target() {
-    use buadive_core::{SteerEvent, SteerSignal};
+    use wisperdive_core::{SteerEvent, SteerSignal};
     let phrase = "Switch to workspace three";
     let event = SteerEvent::voice_partial(phrase, phrase, 4);
     assert!(early_launch(&event, None).is_none());
