@@ -8,7 +8,7 @@
 //! - Window & target-identity binding checks
 //! - Consequential-action authorization and zero-auto-retry protection (Send / Post / Purchase / Delete)
 
-use buadive_providers::{is_consequential_step, is_navigation_tool};
+use wisperdive_providers::{is_consequential_step, is_navigation_tool};
 use serde_json::Value;
 use std::collections::HashSet;
 
