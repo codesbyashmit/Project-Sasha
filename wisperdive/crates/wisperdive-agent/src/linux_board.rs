@@ -2,8 +2,8 @@
 //! A regular grid alone is insufficient. Verify both alternating square colors
 //! across all ranks and files before returning desktop coordinates.
 
-use buadive_cursor::RawBgraFrame;
-use buadive_uia::Rect;
+use wisperdive_cursor::RawBgraFrame;
+use wisperdive_uia::Rect;
 
 const STRIDE: usize = 3;
 const MIN_SIDE: usize = 96;
