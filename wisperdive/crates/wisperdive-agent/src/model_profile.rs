@@ -5,7 +5,7 @@
 //! family addendum tuned for cheap low-reasoning models (`GPT-6 Luna Low`, `Gemini Helium Low`,
 //! `Claude Haiku`, and local VLMs like `Qwen3-VL`).
 
-use buadive_core::{ProviderKind, ReasoningEffort};
+use wisperdive_core::{ProviderKind, ReasoningEffort};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ModelFamily {
