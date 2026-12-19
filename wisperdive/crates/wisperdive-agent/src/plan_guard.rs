@@ -7,8 +7,8 @@
 //! - Window-pinned stream guard pausing queued stream steps across window switches.
 //! - Speculative first-press candidate scoring & risk prefetch while the planner streams.
 
-use buadive_providers::{is_consequential_label, is_consequential_step, PlannedStep};
-use buadive_uia::{Rect, UiLayer, UiNode, UiSnapshot};
+use wisperdive_providers::{is_consequential_label, is_consequential_step, PlannedStep};
+use wisperdive_uia::{Rect, UiLayer, UiNode, UiSnapshot};
 use std::collections::HashSet;
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -65,7 +65,7 @@ fn norm_loose(s: &str) -> String {
 /// Detects newly appeared browser Downloads flyouts (Edge, Chrome, Brave, Dia) that pop up
 /// over the right/top of the page after a file download click and occlude adjacent icons.
 pub fn has_browser_downloads_popup(snap: &UiSnapshot) -> bool {
-    if !buadive_uia::is_browser_process(&snap.window.process_name) {
+    if !wisperdive_uia::is_browser_process(&snap.window.process_name) {
         return false;
     }
     snap.nodes.iter().any(|n| {
@@ -95,7 +95,7 @@ pub fn is_download_or_popup_trigger(step: &PlannedStep, snap: Option<&UiSnapshot
     if step.tool != "click" {
         return false;
     }
-    let is_browser = snap.is_some_and(|s| buadive_uia::is_browser_process(&s.window.process_name));
+    let is_browser = snap.is_some_and(|s| wisperdive_uia::is_browser_process(&s.window.process_name));
     let id = step.args.get("id").and_then(|v| v.as_str());
     let name = step.args.get("name").and_then(|v| v.as_str());
     let has_xy_only = id.is_none() && name.is_none() && step.args.get("x").is_some();
@@ -311,7 +311,7 @@ pub fn is_safe_early_stream_action(step: &PlannedStep, snap: Option<&UiSnapshot>
     if is_consequential_step(&step.tool, &step.args) {
         return false;
     }
-    if buadive_providers::is_reversible_early_stream_tool(&step.tool, &step.args) {
+    if wisperdive_providers::is_reversible_early_stream_tool(&step.tool, &step.args) {
         return true;
     }
     if step.tool == "click" {
@@ -341,7 +341,7 @@ pub fn is_safe_early_stream_action(step: &PlannedStep, snap: Option<&UiSnapshot>
         if !matches!(node.role.as_str(), "tab" | "link" | "menu") {
             return false;
         }
-        let low = buadive_core::romanian::fold(node.name.trim());
+        let low = wisperdive_core::romanian::fold(node.name.trim());
         const HELD_ACCOUNT_OR_COMMIT: &[&str] = &[
             "sign out",
             "log out",
@@ -609,7 +609,7 @@ pub fn blocks_click_for_highlight_goal(
                 "[BLOCKED CLICK]: The user explicitly asked NOT to click. Use `annotate_screen` to highlight the target without clicking it!".into(),
             );
         }
-        // Compound goal like "open the BUADive repository and highlight how many stars it has
+        // Compound goal like "open the WisperDive repository and highlight how many stars it has
         // without clicking the Star button" or "sort by Popular and highlight the top video
         // without clicking it": allow navigation/filter clicks, block ONLY the forbidden target!
         let tail = low
@@ -714,7 +714,7 @@ pub fn blocks_click_for_highlight_goal(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use buadive_uia::{UiAction, WindowInfo};
+    use wisperdive_uia::{UiAction, WindowInfo};
     use serde_json::json;
 
     fn mk_snap(nodes: Vec<UiNode>, title: &str) -> UiSnapshot {
@@ -861,16 +861,16 @@ mod tests {
     fn blocks_accidental_click_on_highlight_only_and_social_toggle_goals() {
         let mut snap = mk_snap(
             vec![
-                btn("e63", "Unstar AliSharjeell/BUADive", None),
-                btn("e72", "BUADive", None),
+                btn("e63", "Unstar codesbyashmit/Project-Sasha", None),
+                btn("e72", "WisperDive", None),
             ],
-            "AliSharjeell/BUADive - Dia",
+            "codesbyashmit/Project-Sasha - Dia",
         );
         snap.nodes[1].role = "link".into();
 
         let click_unstar = PlannedStep {
             tool: "click".into(),
-            args: json!({"name": "Unstar AliSharjeell/BUADive"}),
+            args: json!({"name": "Unstar codesbyashmit/Project-Sasha"}),
         };
         let click_unstar_id = PlannedStep {
             tool: "click".into(),
@@ -891,7 +891,7 @@ mod tests {
         assert!(blocks_click_for_highlight_goal(compound, &click_unstar, Some(&snap)).is_some());
         // Compound goal with "without clicking the Star button" allows clicking the repo link
         // while STILL blocking clicks on Star / Unstar!
-        let compound_forbid = "Open my GitHub profile, open the BUADive repository, and highlight how many stars it has without clicking the Star button.";
+        let compound_forbid = "Open my GitHub profile, open the WisperDive repository, and highlight how many stars it has without clicking the Star button.";
         assert!(blocks_click_for_highlight_goal(compound_forbid, &click_repo, Some(&snap)).is_none());
         assert!(blocks_click_for_highlight_goal(compound_forbid, &click_unstar, Some(&snap)).is_some());
         assert!(blocks_click_for_highlight_goal(compound_forbid, &click_unstar_id, Some(&snap)).is_some());
