@@ -1,6 +1,6 @@
 use anyhow::{anyhow, Result};
-use buadive_core::{AppCommand, AppConfig, MemoryStore, SteeringHub};
-use buadive_cursor::{
+use wisperdive_core::{AppCommand, AppConfig, MemoryStore, SteeringHub};
+use wisperdive_cursor::{
     apply_set_of_mark, candidates_to_number_annotations, capture_cv_region, capture_screenshot,
     capture_screenshot_with_som, capture_snippet, capture_snippet_sized, clear_screen_annotations,
     clipboard_read,
@@ -13,9 +13,9 @@ use buadive_cursor::{
     AnnotationItem, AppCatalog, BatchCursorScope, ClipboardContent, CursorAnimator, DragOptions,
     EaseCurve, MouseButton, ScreenResolution, ScreenshotScope, WindowAction,
 };
-use buadive_cursor::input::{mouse_drag_drop_tracked, mouse_multi_drag_drop_tracked, draw_paced};
-use buadive_providers::ChatImage;
-use buadive_uia::{BrowserTab, UiNode, UiSnapshot, UiaChangeSignal, UiaEngine, WindowInfo};
+use wisperdive_cursor::input::{mouse_drag_drop_tracked, mouse_multi_drag_drop_tracked, draw_paced};
+use wisperdive_providers::ChatImage;
+use wisperdive_uia::{BrowserTab, UiNode, UiSnapshot, UiaChangeSignal, UiaEngine, WindowInfo};
 use serde_json::Value;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -29,7 +29,7 @@ pub(crate) use repeat_game::{game_window as cookie_window, repeat_game_requested
 #[derive(Debug, Clone)]
 pub struct ExecutedImageMeta {
     #[cfg(target_os = "linux")]
-    pub(crate) progress_frame: Option<buadive_cursor::LumaFrame>,
+    pub(crate) progress_frame: Option<wisperdive_cursor::LumaFrame>,
     pub width: u32,
     pub height: u32,
     pub encode_ms: u64,
@@ -58,7 +58,7 @@ pub struct ExecutedAction {
     pub uia_full_snapshots: usize,
     pub image_meta: Option<ExecutedImageMeta>,
     /// Resolved panel bounds and target point when `tool == "scroll"` (used by D4.3 panel verification).
-    pub scroll_panel_rect: Option<buadive_uia::Rect>,
+    pub scroll_panel_rect: Option<wisperdive_uia::Rect>,
     pub scroll_point: Option<(i32, i32)>,
     pub new_snapshot: Option<UiSnapshot>,
     pub attached_image: Option<ChatImage>,
@@ -182,7 +182,7 @@ pub(crate) fn action_label(tool: &str) -> &'static str {
         "show_numbers" => "Showing numbers",
         "hide_numbers" => "Hiding numbers",
         "click_number" => "Clicking number",
-        "app_control" => "Updating BUA Dive",
+        "app_control" => "Updating WisperDive",
         "inspect" => "Reading controls",
         "wait" | "watch_dom" => "Watching for changes",
         "memory_save" => "Saving memory",
@@ -216,16 +216,16 @@ pub(crate) fn action_caption(tool: &str, args: &Value) -> String {
     if target.is_empty() { action_label(tool).into() } else { format!("{verb} {}", short_label(target, 30)) }
 }
 
-/// Hands a command for BUA Dive itself to the app and says what happens next.
+/// Hands a command for WisperDive itself to the app and says what happens next.
 fn app_control(args: &Value, hub: Option<&SteeringHub>) -> Result<&'static str> {
     let action = args["action"].as_str().unwrap_or("");
     let command = AppCommand::from_id(action).ok_or_else(|| anyhow!("unknown app_control action '{action}'"))?;
-    anyhow::ensure!(hub.is_some_and(|hub| hub.send_app_commands(&[command])), "BUA Dive's window and notch are not running");
+    anyhow::ensure!(hub.is_some_and(|hub| hub.send_app_commands(&[command])), "WisperDive's window and notch are not running");
     Ok(match command {
         AppCommand::StopListening => "Listening stops when the user finishes this sentence.",
         AppCommand::HideNotch => "Hid the notch.",
         AppCommand::ShowNotch => "The notch is visible.",
-        AppCommand::OpenWindow => "Opened the BUA Dive window.",
+        AppCommand::OpenWindow => "Opened the WisperDive window.",
     })
 }
 
@@ -325,7 +325,7 @@ impl ToolExecutor {
         let mut settled_visual_change = false;
         let mut uia_full_snapshots = 0usize;
         let mut dom_watch_hit = false;
-        let mut scroll_panel_rect: Option<buadive_uia::Rect> = None;
+        let mut scroll_panel_rect: Option<wisperdive_uia::Rect> = None;
         let mut scroll_point: Option<(i32, i32)> = None;
         let summary: String;
         let mut output: String;
@@ -515,7 +515,7 @@ impl ToolExecutor {
                 let target_low = raw_target.to_ascii_lowercase();
                 if is_self_target_query(&target_low) {
                     return Err(anyhow!(
-                        "Never switch to BUA Dive's own window; target the user's browser tab or app instead"
+                        "Never switch to WisperDive's own window; target the user's browser tab or app instead"
                     ));
                 }
                 let fallback_url = args
@@ -547,7 +547,7 @@ impl ToolExecutor {
                     // 2. Check open non-self desktop windows (e.g. Paint, Blender, File Explorer, T3 Code)
                     let wins = self.uia.list_windows().await.unwrap_or_default();
                     let matched_win = wins.iter().find(|w| {
-                        !buadive_uia::is_self_window(w) && window_matches_query(w, &target_low)
+                        !wisperdive_uia::is_self_window(w) && window_matches_query(w, &target_low)
                     });
                     if let Some(win) = matched_win {
                         manage_window_hwnd(win.hwnd, WindowAction::Focus)?;
@@ -578,7 +578,7 @@ impl ToolExecutor {
                                 tokio::time::sleep(Duration::from_millis(140)).await;
                                 if let Ok(wins) = self.uia.list_windows().await {
                                     if let Some(fg) = wins.iter().find(|w| w.is_foreground) {
-                                        if buadive_uia::is_browser_process(&fg.process_name)
+                                        if wisperdive_uia::is_browser_process(&fg.process_name)
                                             && (prev_title.is_empty() || fg.title != prev_title)
                                         {
                                             break;
@@ -602,7 +602,7 @@ impl ToolExecutor {
                     } else {
                         // Return all currently open browser tabs & windows so the LLM can pick immediately!
                         let mut open_tabs = Vec::new();
-                        for w in wins.iter().filter(|w| buadive_uia::is_browser_process(&w.process_name)) {
+                        for w in wins.iter().filter(|w| wisperdive_uia::is_browser_process(&w.process_name)) {
                             if let Ok(tabs) = self.uia.list_browser_tabs(w.hwnd).await {
                                 for t in tabs.into_iter().take(12) {
                                     open_tabs.push(format!("\"{}\"", short_label(&t.title, 32)));
@@ -633,7 +633,7 @@ impl ToolExecutor {
                 let app_low = app.to_ascii_lowercase();
                 if is_self_target_query(&app_low) {
                     return Err(anyhow!(
-                        "BUA Dive is already running as the overlay agent — never launch or focus BUA Dive's own window; target the user's app or browser instead"
+                        "WisperDive is already running as the overlay agent — never launch or focus WisperDive's own window; target the user's app or browser instead"
                     ));
                 }
                 let reuse_existing = extra_args.is_none() && is_reuse_window_app(&app_low);
@@ -778,10 +778,10 @@ impl ToolExecutor {
                 ) =>
             {
                 anyhow::ensure!(
-                    buadive_cursor::confirm_dialog_hwnd() == 0,
+                    wisperdive_cursor::confirm_dialog_hwnd() == 0,
                     "Confirmation pending"
                 );
-                if let Some(keys) = buadive_uia::desktop_action(args)? {
+                if let Some(keys) = wisperdive_uia::desktop_action(args)? {
                     send_hotkey(&keys)?;
                 }
                 summary = format!("Desktop {}", args["action"].as_str().unwrap_or_default());
@@ -817,7 +817,7 @@ impl ToolExecutor {
                 );
                 if is_self_target_query(&title_q) && !is_minimize_or_close {
                     return Err(anyhow!(
-                        "Cannot focus/open BUA Dive's own window — focus the user's browser or target app instead"
+                        "Cannot focus/open WisperDive's own window — focus the user's browser or target app instead"
                     ));
                 }
                 let is_generic_browser = matches!(
@@ -827,7 +827,7 @@ impl ToolExecutor {
                 let wins = self.uia.list_windows().await?;
                 let target_opt = if title_q.is_empty() {
                     wins.into_iter().find(|w| w.is_foreground).or_else(|| {
-                        // Allow minimizing/closing if BUA Dive's companion window happens to be foreground
+                        // Allow minimizing/closing if WisperDive's companion window happens to be foreground
                         // and the user explicitly said "minimize this app" with empty title.
                         is_minimize_or_close
                             .then(|| last_snap.map(|s| s.window.clone()))
@@ -838,7 +838,7 @@ impl ToolExecutor {
                     best_browser_window(wins)
                 } else {
                     wins.into_iter().find(|w| {
-                        !buadive_uia::is_self_window(w) && window_matches_query(w, &title_q)
+                        !wisperdive_uia::is_self_window(w) && window_matches_query(w, &title_q)
                     })
                 };
 
@@ -861,7 +861,7 @@ impl ToolExecutor {
                     // ambiguous ASR typo (e.g. "close main" misheard from "close paint" matching
                     // Dia's "Main: ..." title!). Require an explicit browser name when >1 tab is open.
                     if matches!(action, WindowAction::Close)
-                        && buadive_uia::is_browser_process(&target.process_name)
+                        && wisperdive_uia::is_browser_process(&target.process_name)
                         && !title_q.is_empty()
                     {
                         let proc_stem = target
@@ -955,7 +955,7 @@ impl ToolExecutor {
                 if linux_independent && matched_node.is_none() && !right && !double {
                     if let Some((x, y)) = explicit_xy {
                         anyhow::ensure!(window != 0, "No target window for independent click");
-                        let point = buadive_uia::Rect { left: x, top: y, right: x, bottom: y };
+                        let point = wisperdive_uia::Rect { left: x, top: y, right: x, bottom: y };
                         hits = self.uia.query_region(window, point, 64).await?;
                         matched_node = independent_target(&hits, x, y)?;
                         if matched_node.is_none() {
@@ -1011,15 +1011,15 @@ impl ToolExecutor {
                     let mut live_center = node.center();
                     let verification = self.uia.verify_target(&node.id, &node.role, &node.name, node.rect).await;
                     #[cfg(target_os = "linux")]
-                    if linux_independent && matches!(&verification, Err(_) | Ok(buadive_uia::TargetVerification::NotCached)) {
+                    if linux_independent && matches!(&verification, Err(_) | Ok(wisperdive_uia::TargetVerification::NotCached)) {
                         return Err(anyhow!("Stale accessibility target. Refresh controls before clicking."));
                     }
                     if let Ok(ver) = verification {
                         match ver {
-                            buadive_uia::TargetVerification::Matched { center } => {
+                            wisperdive_uia::TargetVerification::Matched { center } => {
                                 live_center = center;
                             }
-                            buadive_uia::TargetVerification::StaleTarget { reason } => {
+                            wisperdive_uia::TargetVerification::StaleTarget { reason } => {
                                 // Chromium/Dia popup menus (e.g. YouTube "Switch account") often
                                 // rebuild transient UIA element handles on minor ticks while the
                                 // exact control is still visible in the same window. Attempt one
@@ -1032,7 +1032,7 @@ impl ToolExecutor {
                                                 || s.window.process_name.eq_ignore_ascii_case(&fresh.window.process_name)
                                         });
                                         if same_win {
-                                            let matches: Vec<&buadive_uia::UiNode> = fresh
+                                            let matches: Vec<&wisperdive_uia::UiNode> = fresh
                                                 .nodes
                                                 .iter()
                                                 .filter(|n| {
@@ -1057,13 +1057,13 @@ impl ToolExecutor {
                                     ));
                                 }
                             }
-                            buadive_uia::TargetVerification::ProtectedField { name } => {
+                            wisperdive_uia::TargetVerification::ProtectedField { name } => {
                                 return Err(anyhow!(
                                     "Blocked: '{}' is a protected password field",
                                     name
                                 ));
                             }
-                            buadive_uia::TargetVerification::NotCached => {}
+                            wisperdive_uia::TargetVerification::NotCached => {}
                         }
                     }
                     // Chromium/Dia web apps (WhatsApp Web, Slack, Discord, Gmail) expose stub
@@ -1095,8 +1095,8 @@ impl ToolExecutor {
                             .is_some_and(|s| is_chromium_or_browser(&s.window.process_name));
                         let activation = if linux_independent && node.role == "edit" {
                             self.uia.focus(&node.id).await
-                        } else if linux_independent && node.actions.contains(&buadive_uia::UiAction::Select)
-                            && !node.actions.contains(&buadive_uia::UiAction::Invoke)
+                        } else if linux_independent && node.actions.contains(&wisperdive_uia::UiAction::Select)
+                            && !node.actions.contains(&wisperdive_uia::UiAction::Invoke)
                         {
                             self.uia.select(&node.id).await
                         } else {
@@ -1131,7 +1131,7 @@ impl ToolExecutor {
                         #[cfg(target_os = "linux")]
                         {
                             let target = &last_snap.ok_or_else(|| anyhow!("No window for independent tap"))?.window;
-                            buadive_cursor::input::independent_tap(target, cx, cy, || check_cancel().is_err())
+                            wisperdive_cursor::input::independent_tap(target, cx, cy, || check_cancel().is_err())
                                 .await.map_err(|e| anyhow!("No accessible control. Independent tap unavailable ({e}). Do not repeat blind clicks or search the page for a control."))?;
                         }
                         output = format!("Sent independent touch at ({cx},{cy}). Verify the result visually.");
@@ -1183,7 +1183,7 @@ impl ToolExecutor {
 
                 if let Some(node) = matched_node.filter(|n| n.role == "edit" && n.name.to_lowercase().contains("comment")) {
                     if !matches!(self.uia.verify_target(&node.id,&node.role,&node.name,node.rect).await,
-                        Ok(buadive_uia::TargetVerification::Matched { center }) if center == node.center()) {
+                        Ok(wisperdive_uia::TargetVerification::Matched { center }) if center == node.center()) {
                         return Err(anyhow!("Comment editor moved or expired. Refresh the thread before typing."));
                     }
                 }
@@ -1383,7 +1383,7 @@ impl ToolExecutor {
                     let live = self.uia.foreground_window_info().await?;
                     anyhow::ensure!(window != 0 && live.hwnd == window
                         && !cfg.is_app_excluded(&live.process_name, &live.title)
-                        && !buadive_uia::is_self_window(&live),
+                        && !wisperdive_uia::is_self_window(&live),
                         "Active window changed before keyboard input");
                     check_cancel()?;
                 }
@@ -1928,7 +1928,7 @@ impl ToolExecutor {
                         let mut switched = false;
                         if let Ok(wins) = self.uia.list_windows().await {
                             if let Some(w) = wins.into_iter().find(|w| {
-                                !buadive_uia::is_self_window(w)
+                                !wisperdive_uia::is_self_window(w)
                                     && (w.title.to_ascii_lowercase().contains(&q_low)
                                         || w.process_name.to_ascii_lowercase().contains(&q_low))
                             }) {
@@ -2000,7 +2000,7 @@ impl ToolExecutor {
                     img_height: shot.img_height as i32,
                 });
                 output = format!(
-                    "Snippet captured ({}, {}x{}, {} bytes). Screen origin=({},{}), region={}x{}. EASIEST & EXACT (no math needed): pass image pixels directly as click {{\"ix\":X,\"iy\":Y}} or annotate_screen {{\"img_rect\":[x1,y1,x2,y2],\"label\":\"...\"}} — BUA Dive converts automatically! (Or manual screen coords: x = {} + ix*{}/{}, y = {} + iy*{}/{}.) {}",
+                    "Snippet captured ({}, {}x{}, {} bytes). Screen origin=({},{}), region={}x{}. EASIEST & EXACT (no math needed): pass image pixels directly as click {{\"ix\":X,\"iy\":Y}} or annotate_screen {{\"img_rect\":[x1,y1,x2,y2],\"label\":\"...\"}} — WisperDive converts automatically! (Or manual screen coords: x = {} + ix*{}/{}, y = {} + iy*{}/{}.) {}",
                     shot.resolution,
                     shot.img_width,
                     shot.img_height,
@@ -2234,7 +2234,7 @@ impl ToolExecutor {
                     ));
                 };
                 let (mut cx, mut cy) = cand.center();
-                let expected_rect = buadive_uia::Rect {
+                let expected_rect = wisperdive_uia::Rect {
                     left: cand.rect.0,
                     top: cand.rect.1,
                     right: cand.rect.2,
@@ -2246,24 +2246,24 @@ impl ToolExecutor {
                     .await
                 {
                     match ver {
-                        buadive_uia::TargetVerification::Matched { center } => {
+                        wisperdive_uia::TargetVerification::Matched { center } => {
                             cx = center.0;
                             cy = center.1;
                         }
-                        buadive_uia::TargetVerification::StaleTarget { reason } => {
+                        wisperdive_uia::TargetVerification::StaleTarget { reason } => {
                             self.numbers.clear();
                             let _ = clear_screen_annotations();
                             return Err(anyhow!(
                                 "stale_target for #{num}: {reason}; say 'Show numbers' to refresh"
                             ));
                         }
-                        buadive_uia::TargetVerification::ProtectedField { name } => {
+                        wisperdive_uia::TargetVerification::ProtectedField { name } => {
                             return Err(anyhow!(
                                 "Blocked: '{}' is a protected password field",
                                 name
                             ));
                         }
-                        buadive_uia::TargetVerification::NotCached => {}
+                        wisperdive_uia::TargetVerification::NotCached => {}
                     }
                 }
                 self.numbers.clear();
@@ -2363,7 +2363,7 @@ impl ToolExecutor {
             "inspect" => {
                 // Refresh errors are dropped below, and the model would plan against an empty screen.
                 #[cfg(target_os = "macos")]
-                anyhow::ensure!(buadive_uia::ax::trusted(), buadive_uia::ax::ACCESS_HELP);
+                anyhow::ensure!(wisperdive_uia::ax::trusted(), wisperdive_uia::ax::ACCESS_HELP);
                 summary = "Inspecting UIA DOM".into();
                 output = "Refreshed foreground UIA DOM.".into();
                 need_dom_refresh = true;
@@ -2484,7 +2484,7 @@ impl ToolExecutor {
                     img_height: shot.img_height as i32,
                 });
                 output = format!(
-                    "Screenshot captured ({}, {}x{}, {} bytes). Screen origin=({},{}), original size={}x{}. EASIEST & EXACT (no math needed): pass image pixels directly as click {{\"ix\":X,\"iy\":Y}} or annotate_screen {{\"img_rect\":[x1,y1,x2,y2],\"label\":\"...\"}} — BUA Dive converts automatically! (Or manual screen coords: x = {} + ix*{}/{}, y = {} + iy*{}/{}.){}{}",
+                    "Screenshot captured ({}, {}x{}, {} bytes). Screen origin=({},{}), original size={}x{}. EASIEST & EXACT (no math needed): pass image pixels directly as click {{\"ix\":X,\"iy\":Y}} or annotate_screen {{\"img_rect\":[x1,y1,x2,y2],\"label\":\"...\"}} — WisperDive converts automatically! (Or manual screen coords: x = {} + ix*{}/{}, y = {} + iy*{}/{}.){}{}",
                     shot.resolution,
                     shot.img_width,
                     shot.img_height,
@@ -2743,7 +2743,7 @@ impl ToolExecutor {
             while started.elapsed() < Duration::from_millis(budget) {
                 let Some(now) = fresh.as_ref() else { break; };
                 let still_self = matches!(tool, "open_url" | "open_app" | "open_path")
-                    && buadive_uia::is_self_process(&now.window.process_name);
+                    && wisperdive_uia::is_self_process(&now.window.process_name);
                 let app_ready = if let Some(ref q) = launched_app_q {
                     let q_key = match q.as_str() {
                         "calc" => "calculator",
@@ -2915,7 +2915,7 @@ impl ToolExecutor {
             return None;
         }
         let mut wins = self.uia.list_windows().await.ok()?;
-        wins.retain(|w| buadive_uia::is_browser_process(&w.process_name));
+        wins.retain(|w| wisperdive_uia::is_browser_process(&w.process_name));
         // Check foreground browser window first
         wins.sort_by_key(|w| !w.is_foreground);
 
@@ -2924,7 +2924,7 @@ impl ToolExecutor {
         for win in wins {
             // Also check the browser's live window title directly so even if an occluded/minimized
             // WinUI browser returns 0 tabs from `list_browser_tabs`, an active matching tab STILL matches!
-            let wscore = buadive_uia::score_browser_tab_match(&win.title, &direct_candidates);
+            let wscore = wisperdive_uia::score_browser_tab_match(&win.title, &direct_candidates);
             if wscore > 0
                 && fallback_title_win
                     .as_ref()
@@ -2943,10 +2943,10 @@ impl ToolExecutor {
         // e.g. Dia tab "(39) lofi music" whose window title is "Main: (39) lofi music - YouTube").
         let mut best: Option<(usize, WindowInfo, BrowserTab)> = None;
         for (win, tab) in &all_tabs {
-            let mut score = buadive_uia::score_browser_tab_match(&tab.title, &direct_candidates);
+            let mut score = wisperdive_uia::score_browser_tab_match(&tab.title, &direct_candidates);
             if score == 0 && tab.is_selected {
                 let win_score =
-                    buadive_uia::score_browser_tab_match(&win.title, &direct_candidates);
+                    wisperdive_uia::score_browser_tab_match(&win.title, &direct_candidates);
                 if win_score > 0 {
                     score = win_score.min(72);
                 }
@@ -2957,30 +2957,30 @@ impl ToolExecutor {
         }
 
         // Pass 2: Memory-recalled tab titles (e.g. "youtube" -> "(39) lofi music" from recent-tabs.json).
-        // Require EXACT normalized key match (never loose substring like "Ali Sharjeel" matching
-        // GitHub tab "AliSharjeell (Ali Sharjeel)") AND skip any tab whose latest recorded host
+        // Require EXACT normalized key match (never loose substring like "Example Maintainer" matching
+        // GitHub tab "ExampleMaintainer (Example Maintainer)") AND skip any tab whose latest recorded host
         // explicitly belongs to a DIFFERENT site brand!
         let mut matched_via_memory = false;
-        let requested_brand = buadive_core::memory::detect_known_site_brand(query)
-            .or_else(|| url_hint.and_then(buadive_core::memory::detect_known_site_brand));
+        let requested_brand = wisperdive_core::memory::detect_known_site_brand(query)
+            .or_else(|| url_hint.and_then(wisperdive_core::memory::detect_known_site_brand));
         if best.is_none() && !memory_candidates.is_empty() {
             let mem_keys: Vec<String> = memory_candidates
                 .iter()
-                .map(|m| buadive_core::memory::normalize_tab_match_key(m))
+                .map(|m| wisperdive_core::memory::normalize_tab_match_key(m))
                 .filter(|k| k.len() >= 2)
                 .collect();
             for (win, tab) in &all_tabs {
-                let tab_key = buadive_core::memory::normalize_tab_match_key(&tab.title);
+                let tab_key = wisperdive_core::memory::normalize_tab_match_key(&tab.title);
                 if tab_key.len() < 2 {
                     continue;
                 }
                 if let Some(req_brand) = requested_brand {
-                    if let Some(tab_brand) = buadive_core::memory::detect_known_site_brand(&tab.title)
+                    if let Some(tab_brand) = wisperdive_core::memory::detect_known_site_brand(&tab.title)
                         .or_else(|| {
                             self.memory
                                 .host_for_tab_title(&tab.title)
                                 .as_deref()
-                                .and_then(buadive_core::memory::detect_known_site_brand)
+                                .and_then(wisperdive_core::memory::detect_known_site_brand)
                         })
                     {
                         if tab_brand != req_brand {
@@ -3174,7 +3174,7 @@ fn is_self_target_query(q: &str) -> bool {
         .chars()
         .filter(|c| c.is_ascii_alphanumeric())
         .collect();
-    matches!(compact.as_str(), "buadive" | "buadiveexe" | "buadivecomputer")
+    matches!(compact.as_str(), "wisperdive" | "wisperdiveexe" | "wisperdivecomputer")
 }
 
 /// Returns a site-matching query when `open_url` targets a root app/site homepage that should
@@ -3284,7 +3284,7 @@ fn best_browser_window(windows: Vec<WindowInfo>) -> Option<WindowInfo> {
         let title = w.title.trim().to_ascii_lowercase();
         let name = w.process_name.to_ascii_lowercase();
         let browser = if cfg!(any(target_os = "macos", target_os = "linux")) {
-            buadive_uia::is_browser_process(&name)
+            wisperdive_uia::is_browser_process(&name)
         } else {
             matches!(name.trim_end_matches(".exe"), "dia" | "chrome" | "chromium" | "msedge"
                 | "arc" | "brave" | "firefox" | "opera" | "vivaldi" | "zen")
@@ -3336,11 +3336,11 @@ fn window_matches_query(w: &WindowInfo, query_low: &str) -> bool {
 
 fn is_chromium_or_browser(process_name: &str) -> bool {
     let p = process_name.to_ascii_lowercase();
-    if cfg!(target_os = "linux") && buadive_uia::is_browser_process(&p) {
+    if cfg!(target_os = "linux") && wisperdive_uia::is_browser_process(&p) {
         return true;
     }
     // VS Code's Mac process is only called "Code".
-    if cfg!(target_os = "macos") && (p == "code" || buadive_uia::is_browser_process(process_name)) {
+    if cfg!(target_os = "macos") && (p == "code" || wisperdive_uia::is_browser_process(process_name)) {
         return true;
     }
     [
@@ -4449,8 +4449,8 @@ pub(crate) fn resolve_scroll_target_detailed(
     name: Option<&str>,
     explicit_xy: Option<(i32, i32)>,
     require_panel_target: bool,
-    verified_panel: Option<(buadive_uia::Rect, (i32, i32))>,
-) -> Result<((i32, i32), &'static str, buadive_uia::Rect)> {
+    verified_panel: Option<(wisperdive_uia::Rect, (i32, i32))>,
+) -> Result<((i32, i32), &'static str, wisperdive_uia::Rect)> {
     let win = snap.window.rect;
     let rail = snap.nodes.iter().find(|n| {
         matches!(n.automation_id.as_str(), "main-menu" | "navigation-rail" | "side-menu")
@@ -4486,7 +4486,7 @@ pub(crate) fn resolve_scroll_target_detailed(
                 return Ok(gutter(doc));
             }
         }
-        let r = buadive_uia::Rect {
+        let r = wisperdive_uia::Rect {
             left: pt.0 - 160,
             top: pt.1 - 160,
             right: pt.0 + 160,
@@ -4523,13 +4523,13 @@ pub(crate) fn resolve_scroll_target_detailed(
     }
 
     // 1. Explicit floating overlay/popup menu or dialog (e.g. dropdown list, Accounts popover)
-    let overlay_nodes: Vec<&buadive_uia::UiNode> = snap
+    let overlay_nodes: Vec<&wisperdive_uia::UiNode> = snap
         .nodes
         .iter()
         .filter(|n| {
             matches!(
                 n.layer,
-                Some(buadive_uia::UiLayer::Menu | buadive_uia::UiLayer::Dialog | buadive_uia::UiLayer::Sheet)
+                Some(wisperdive_uia::UiLayer::Menu | wisperdive_uia::UiLayer::Dialog | wisperdive_uia::UiLayer::Sheet)
             ) && !in_rail(n) && !n.rect.is_empty()
                 && n.rect.width() < (win_w * 85) / 100
         })
@@ -4540,7 +4540,7 @@ pub(crate) fn resolve_scroll_target_detailed(
         .max_by_key(|n| {
             (
                 n.has_focus as i32,
-                n.actions.contains(&buadive_uia::UiAction::Scroll) as i32,
+                n.actions.contains(&wisperdive_uia::UiAction::Scroll) as i32,
                 n.rect.width() * n.rect.height(),
             )
         })
@@ -4553,7 +4553,7 @@ pub(crate) fn resolve_scroll_target_detailed(
         let r = overlay_nodes.iter().map(|n| n.rect.right).max().unwrap_or(win.right);
         let b = overlay_nodes.iter().map(|n| n.rect.bottom).max().unwrap_or(win.bottom);
         if (b - t) >= 80 && (r - l) < (win_w * 75) / 100 {
-            let rect = buadive_uia::Rect { left: l, top: t, right: r, bottom: b };
+            let rect = wisperdive_uia::Rect { left: l, top: t, right: r, bottom: b };
             return Ok((rect.center(), "overlay_menu", rect));
         }
     }
@@ -4569,11 +4569,11 @@ pub(crate) fn resolve_scroll_target_detailed(
         .iter()
         .find(|n| n.has_focus && !n.rect.is_empty())
         .map(|n| n.center());
-    let mut scroll_containers: Vec<(&buadive_uia::UiNode, i32)> = snap
+    let mut scroll_containers: Vec<(&wisperdive_uia::UiNode, i32)> = snap
         .nodes
         .iter()
         .filter(|n| {
-            n.actions.contains(&buadive_uia::UiAction::Scroll)
+            n.actions.contains(&wisperdive_uia::UiAction::Scroll)
                 && !n.rect.is_empty()
                 && n.rect.width() >= 100
                 && n.rect.height() >= 100
@@ -4624,7 +4624,7 @@ pub(crate) fn resolve_scroll_target_detailed(
     //    or `ScrollPattern`).
     //    D4.3 CRITICAL: Keep `has_focus` STRICTLY above `menu_role` and `count` so a focused popup
     //    ALWAYS beats a denser inset sidebar regardless of left/right monitor layout!
-    let popup_rows: Vec<&buadive_uia::UiNode> = snap
+    let popup_rows: Vec<&wisperdive_uia::UiNode> = snap
         .nodes
         .iter()
         .filter(|n| {
@@ -4678,7 +4678,7 @@ pub(crate) fn resolve_scroll_target_detailed(
         }
     }
     if let Some((_, _, _, l, t, r, b)) = best_cluster {
-        let rect = buadive_uia::Rect { left: l, top: t, right: r, bottom: b };
+        let rect = wisperdive_uia::Rect { left: l, top: t, right: r, bottom: b };
         return Ok((rect.center(), "popup_column", rect));
     }
 
@@ -4707,9 +4707,9 @@ mod tests {
     #[cfg(target_os = "macos")]
     #[tokio::test]
     async fn inspect_reports_missing_accessibility_permission() {
-        if buadive_uia::ax::trusted() { return; }
-        let uia = buadive_uia::UiaEngine::start().unwrap();
-        let executor = super::ToolExecutor::new(uia, None, buadive_cursor::AppCatalog::new_indexed());
+        if wisperdive_uia::ax::trusted() { return; }
+        let uia = wisperdive_uia::UiaEngine::start().unwrap();
+        let executor = super::ToolExecutor::new(uia, None, wisperdive_cursor::AppCatalog::new_indexed());
         let result = executor.execute("inspect", &serde_json::json!({}), None, &Default::default()).await;
         assert!(result.err().unwrap().to_string().contains("Accessibility permission is off"));
     }
@@ -4740,7 +4740,7 @@ mod tests {
     }
 
     use super::*;
-    use buadive_uia::{Rect, WindowInfo};
+    use wisperdive_uia::{Rect, WindowInfo};
 
     #[test]
     fn blender_and_canvas_apps_compute_viewport_hover_center() {
@@ -4811,10 +4811,10 @@ mod tests {
     }
 
     #[test]
-    fn guards_against_targeting_own_bua_dive_window_or_app() {
-        assert!(is_self_target_query("BUA Dive"));
-        assert!(is_self_target_query("buadive.exe"));
-        assert!(is_self_target_query("buadive"));
+    fn guards_against_targeting_own_wisperdive_window_or_app() {
+        assert!(is_self_target_query("WisperDive"));
+        assert!(is_self_target_query("wisperdive.exe"));
+        assert!(is_self_target_query("wisperdive"));
         assert!(!is_self_target_query("Dia"));
         assert!(!is_self_target_query("WhatsApp"));
 
@@ -4869,7 +4869,7 @@ mod tests {
             value: None,
             state: None,
             rect: Rect { left: 400, top: 320, right: 640, bottom: 348 },
-            actions: vec![buadive_uia::UiAction::Invoke],
+            actions: vec![wisperdive_uia::UiAction::Invoke],
             has_focus: false,
             is_enabled: true,
             runtime_id: Vec::new(),
@@ -4986,7 +4986,7 @@ mod tests {
         };
         // Simulate YouTube's right-anchored Accounts channel list popup (x=1420..1760)
         for (i, label) in [
-            "Ali Sharjeel @AwesomeAliTV",
+            "Example Maintainer @ExampleAccount",
             "GameSome @GameSomeTV",
             "Calrunner @calrunnerr",
             "Algorizz @Algorizz",
@@ -4997,7 +4997,7 @@ mod tests {
         .enumerate()
         {
             let top = 180 + (i as i32) * 68;
-            snap.nodes.push(buadive_uia::UiNode {
+            snap.nodes.push(wisperdive_uia::UiNode {
                 id: format!("e{}", i + 10),
                 role: "item".into(),
                 name: (*label).into(),
@@ -5017,13 +5017,13 @@ mod tests {
 
         // Explicit UiLayer::Menu dropdown overlay takes top priority
         let mut dd = snap.clone();
-        dd.nodes.push(buadive_uia::UiNode {
+        dd.nodes.push(wisperdive_uia::UiNode {
             id: "e50".into(),
             role: "list".into(),
             name: "Year".into(),
             rect: Rect { left: 420, top: 240, right: 620, bottom: 520 },
-            layer: Some(buadive_uia::UiLayer::Menu),
-            actions: vec![buadive_uia::UiAction::Scroll],
+            layer: Some(wisperdive_uia::UiLayer::Menu),
+            actions: vec![wisperdive_uia::UiAction::Scroll],
             is_enabled: true,
             ..Default::default()
         });
@@ -5037,7 +5037,7 @@ mod tests {
 fn browser_focus_filters_drag_helpers_and_process_substrings() {
     let mut main = WindowInfo {
         hwnd: 1, title: "Main: Repo".into(), process_name: "Dia".into(),
-        rect: buadive_uia::Rect { left: 0, top: 0, right: 1200, bottom: 800 },
+        rect: wisperdive_uia::Rect { left: 0, top: 0, right: 1200, bottom: 800 },
         ..Default::default()
     };
     let helper = WindowInfo { title: "Dia New Window Drag Destination".into(),
@@ -5072,7 +5072,7 @@ fn window_matches_query_handles_open_list_process_suffixes() {
 
 #[test]
 fn studio_rail_is_not_a_popup_and_document_center_avoids_chart() {
-    use buadive_uia::{Rect, UiLayer};
+    use wisperdive_uia::{Rect, UiLayer};
     let mut s = UiSnapshot::default();
     s.window.rect = Rect {left:0,top:0,right:3072,bottom:1824};
     s.nodes.push(UiNode { role:"menu".into(), automation_id:"main-menu".into(),
@@ -5105,7 +5105,7 @@ fn scroll_ticks_normalize_pixel_values_and_clamp_overshooting_notches() {
 #[test]
 fn annotate_screen_parses_rect_arrays_inherits_top_color_and_blocks_wrong_monitor_coords() {
     let mut upper_win = UiSnapshot::default();
-    upper_win.window.rect = buadive_uia::Rect {
+    upper_win.window.rect = wisperdive_uia::Rect {
         left: -381,
         top: -2171,
         right: 3481,
@@ -5160,7 +5160,7 @@ fn annotate_screen_parses_rect_arrays_inherits_top_color_and_blocks_wrong_monito
 
 #[cfg(target_os = "linux")]
 fn independent_target(nodes: &[UiNode], x: i32, y: i32) -> Result<Option<&UiNode>> {
-    use buadive_uia::UiAction;
+    use wisperdive_uia::UiAction;
     let mut candidates = nodes.iter().filter(|node| node.rect.contains_point(x, y)
         && (node.is_protected || node.role == "edit" || node.actions.iter().any(|a|
             matches!(a, UiAction::Invoke | UiAction::Select | UiAction::Toggle))));
@@ -5176,8 +5176,8 @@ fn independent_target(nodes: &[UiNode], x: i32, y: i32) -> Result<Option<&UiNode
 #[cfg(target_os = "linux")]
 fn independent_click_respects_hit_bounds_and_protection() {
     let button = UiNode {
-        id: "button".into(), actions: vec![buadive_uia::UiAction::Invoke],
-        is_enabled: true, rect: buadive_uia::Rect { left: 10, top: 20, right: 90, bottom: 60 },
+        id: "button".into(), actions: vec![wisperdive_uia::UiAction::Invoke],
+        is_enabled: true, rect: wisperdive_uia::Rect { left: 10, top: 20, right: 90, bottom: 60 },
         ..Default::default()
     };
     let mut nodes = vec![button.clone()];
