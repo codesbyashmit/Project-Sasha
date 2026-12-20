@@ -9,9 +9,9 @@
 //!    hotkey, stop, or noop is strictly grounded in BOTH the user's words AND the live UIA snapshot.
 //!    Any mismatch silently rejects the local guess and falls straight through to the Cloud LLM!
 
-use buadive_providers::stream_parser::StreamedAction;
-use buadive_providers::ReflexDecision;
-use buadive_uia::{is_self_process, is_self_window, UiNode, UiSnapshot};
+use wisperdive_providers::stream_parser::StreamedAction;
+use wisperdive_providers::ReflexDecision;
+use wisperdive_uia::{is_self_process, is_self_window, UiNode, UiSnapshot};
 use std::collections::HashSet;
 
 const INTERACTIVE_ROLES: &[&str] = &[
@@ -42,9 +42,9 @@ pub fn should_attempt_local_reflex(
     if steps_taken_in_turn > 0 {
         return Err("multi-step continuation -> Cloud LLM");
     }
-    // Never let a 0.6B model click inside BUA Dive's own companion/notch window!
+    // Never let a 0.6B model click inside WisperDive's own companion/notch window!
     if is_self_process(&snap.window.process_name) || is_self_window(&snap.window) {
-        return Err("foreground window is BUA Dive itself -> Cloud LLM");
+        return Err("foreground window is WisperDive itself -> Cloud LLM");
     }
     let trimmed = speech.trim();
     if trimmed.is_empty() {
@@ -481,7 +481,7 @@ fn validate_step(sa: &StreamedAction, low_speech: &str, is_final: bool, snap: &U
             };
             let proc_stem = win.process_name.trim_end_matches(".exe");
             let speech_mentions_browser = low_speech.contains("browser")
-                && buadive_uia::is_browser_process(&win.process_name);
+                && wisperdive_uia::is_browser_process(&win.process_name);
             let speech_mentions_files = (low_speech.contains("files") || low_speech.contains("explorer"))
                 && proc_stem.eq_ignore_ascii_case("explorer");
             if !speech_mentions_browser
@@ -775,8 +775,8 @@ fn truncate_str(s: &str, max_chars: usize) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use buadive_providers::parse_reflex_ril;
-    use buadive_uia::{BrowserTab, Rect, WindowInfo};
+    use wisperdive_providers::parse_reflex_ril;
+    use wisperdive_uia::{BrowserTab, Rect, WindowInfo};
 
     fn youtube_snap() -> UiSnapshot {
         UiSnapshot {
@@ -788,7 +788,7 @@ mod tests {
             },
             browser_tabs: vec![
                 BrowserTab { title: "(2) YouTube".into(), is_selected: true, ..Default::default() },
-                BrowserTab { title: "AliSharjeell (Ali Sharjeel)".into(), is_selected: false, ..Default::default() },
+                BrowserTab { title: "ExampleMaintainer (Example Maintainer)".into(), is_selected: false, ..Default::default() },
             ],
             nodes: vec![
                 UiNode { id: "e1".into(), role: "win".into(), name: "Main: YouTube".into(), is_enabled: true, ..Default::default() },
@@ -806,10 +806,10 @@ mod tests {
     fn blocks_every_real_failure_case_from_live_user_trace() {
         let yt = youtube_snap();
 
-        // 1. Self window BUA Dive MUST bypass immediately
+        // 1. Self window WisperDive MUST bypass immediately
         let mut self_snap = yt.clone();
-        self_snap.window.process_name = "buadive.exe".into();
-        self_snap.window.title = "BUA Dive".into();
+        self_snap.window.process_name = "wisperdive.exe".into();
+        self_snap.window.title = "WisperDive".into();
         assert!(should_attempt_local_reflex("Can you focus my browser?", true, &self_snap, 0).is_err());
 
         // 2. Conversational / correction / possessive concepts MUST bypass to Cloud LLM
@@ -913,7 +913,7 @@ mod tests {
 
     #[test]
     fn validates_dive_vision_annotate_and_blocks_highlight_clicks() {
-        use buadive_providers::scale_normalized_vision_decision;
+        use wisperdive_providers::scale_normalized_vision_decision;
 
         let yt = youtube_snap();
         // DOM mode: annotate!e24 allowed for highlight goal; click!e24 BLOCKED for highlight goal!
