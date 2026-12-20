@@ -1,8 +1,8 @@
 //! Workflow verification predicates and non-blocking background verification tracker
 //! with strict scene-generation fencing (DIVE2.md §Desktop / MiniSkydive).
 
-use buadive_core::VerificationState;
-use buadive_uia::UiSnapshot;
+use wisperdive_core::VerificationState;
+use wisperdive_uia::UiSnapshot;
 use parking_lot::RwLock;
 use std::sync::Arc;
 use std::time::Instant;
@@ -304,7 +304,7 @@ pub enum PanelScrollOutcome {
 
 /// Extracts ordered visible row signatures inside `panel_rect`, completely ignoring controls,
 /// ads, or animated feeds outside the target panel.
-pub fn visible_panel_rows(snap: &UiSnapshot, panel_rect: buadive_uia::Rect) -> Vec<(String, i32)> {
+pub fn visible_panel_rows(snap: &UiSnapshot, panel_rect: wisperdive_uia::Rect) -> Vec<(String, i32)> {
     let mut rows: Vec<(String, i32)> = snap
         .nodes
         .iter()
@@ -333,7 +333,7 @@ pub fn visible_panel_rows(snap: &UiSnapshot, panel_rect: buadive_uia::Rect) -> V
 pub fn verify_panel_scroll(
     before: &UiSnapshot,
     after: &UiSnapshot,
-    panel_rect: buadive_uia::Rect,
+    panel_rect: wisperdive_uia::Rect,
     direction: &str,
     panel_was_already_verified: bool,
     prior_unchanged: usize,
@@ -644,7 +644,7 @@ impl VerificationTracker {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use buadive_uia::{Rect, UiNode, WindowInfo};
+    use wisperdive_uia::{Rect, UiNode, WindowInfo};
 
     fn node(id: &str, role: &str, name: &str, state: Option<&str>, rect: Rect) -> UiNode {
         UiNode {
@@ -728,7 +728,7 @@ mod tests {
 
 #[test]
 fn wheel_proof_rejects_tooltips_and_opposite_motion() {
-    use buadive_uia::{Rect, UiNode};
+    use wisperdive_uia::{Rect, UiNode};
     let r = Rect { left:0, right:600, top:0, bottom:600 };
     let mut before = UiSnapshot::default();
     for i in 1..4 {
@@ -756,8 +756,8 @@ pub(crate) fn can_crop_recheck(args: &serde_json::Value, goal: &str) -> bool {
 }
 
 pub(crate) fn recheck_region(
-    before: &buadive_cursor::cv_watch::LumaFrame,
-    after: &buadive_cursor::cv_watch::LumaFrame,
+    before: &wisperdive_cursor::cv_watch::LumaFrame,
+    after: &wisperdive_cursor::cv_watch::LumaFrame,
 ) -> Option<(i32,i32,i32,i32)> {
     if before.hwnd == 0 || before.hwnd != after.hwnd || before.bounds != after.bounds { return None; }
     let delta = before.diff(after);
@@ -770,7 +770,7 @@ pub(crate) fn recheck_region(
 
 #[test]
 fn repeat_vision_crops_only_small_changes_in_the_same_window() {
-    use buadive_cursor::cv_watch::{CV_W,CV_H,LumaFrame};
+    use wisperdive_cursor::cv_watch::{CV_W,CV_H,LumaFrame};
     let make = |id,data| LumaFrame::from_luma(id,(-600,50,1600,900),data);
     let baseline = make(1,vec![0;CV_W*CV_H]);
     let mut patch = vec![0;CV_W*CV_H];
