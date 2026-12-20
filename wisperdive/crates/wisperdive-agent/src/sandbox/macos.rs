@@ -53,7 +53,7 @@ fn persist(st: &SandboxState, file: &Path) {
     }
 }
 
-/// Entry point invoked by `buadive sandbox-window --state-file <path>`.
+/// Entry point invoked by `wisperdive sandbox-window --state-file <path>`.
 pub fn run_sandbox_window_process(state_file: &Path) -> Result<()> {
     let mtm = MainThreadMarker::new().ok_or_else(|| anyhow!("sandbox window needs the main thread"))?;
     let app = NSApplication::sharedApplication(mtm);
@@ -70,7 +70,7 @@ pub fn run_sandbox_window_process(state_file: &Path) -> Result<()> {
         )
     };
     unsafe { window.setReleasedWhenClosed(false) };
-    window.setTitle(&NSString::from_str("BUADive Sandbox Target"));
+    window.setTitle(&NSString::from_str("WisperDive Sandbox Target"));
 
     let mut state = SandboxState { hwnd: window.windowNumber(), ..Default::default() };
     state.status_label = state.describe();
