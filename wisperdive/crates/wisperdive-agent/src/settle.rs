@@ -2,7 +2,7 @@
 //! Replaces static post-action sleeps with meaningful UIA delta checks that ignore
 //! periodic ticking clocks, playback counters, and blinking cursors.
 
-use buadive_uia::{UiNode, UiSnapshot};
+use wisperdive_uia::{UiNode, UiSnapshot};
 
 /// Returns true when a UIA text/name value is purely a ticking clock or media timestamp
 /// (e.g. `12:34`, `12:34:56`, `1:05 PM`, `04:19 / 12:00`), so settle watchers ignore it.
@@ -75,7 +75,7 @@ pub fn has_meaningful_ui_change(prev: &UiSnapshot, curr: &UiSnapshot) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use buadive_uia::{UiAction, WindowInfo};
+    use wisperdive_uia::{UiAction, WindowInfo};
 
     #[test]
     fn clock_filter_ignores_timestamps_and_keeps_real_text() {
