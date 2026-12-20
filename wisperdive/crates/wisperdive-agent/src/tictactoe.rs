@@ -6,12 +6,12 @@
 //! chosen square immediately, and polls every 45ms until the opponent replies — completing
 //! a full game in ~1.8–2.5 seconds instead of ~35s of vision-model round-trips!
 
-use buadive_core::SteeringHub;
-use buadive_cursor::{
+use wisperdive_core::SteeringHub;
+use wisperdive_cursor::{
     capture_raw_bgra_frame, mouse_click, CursorAnimator, RawBgraFrame, ScreenResolution,
     ScreenshotScope,
 };
-use buadive_uia::UiSnapshot;
+use wisperdive_uia::UiSnapshot;
 use std::time::{Duration, Instant};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
