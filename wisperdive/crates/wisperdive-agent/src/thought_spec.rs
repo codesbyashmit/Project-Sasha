@@ -9,8 +9,8 @@
 //!   non-hedged, sentence-terminated reversible navigation (`open_url` / `switch_tab` matching
 //!   an already-open tab). NEVER executes clicks, typing, toggles, hotkeys, or consequential actions.
 
-use buadive_providers::PlannedStep;
-use buadive_uia::UiSnapshot;
+use wisperdive_providers::PlannedStep;
+use wisperdive_uia::UiSnapshot;
 use serde_json::json;
 
 #[derive(Debug, Clone, PartialEq)]
@@ -286,12 +286,12 @@ fn is_hedged_or_risky(low: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use buadive_uia::{BrowserTab, Rect, UiAction, UiNode};
+    use wisperdive_uia::{BrowserTab, Rect, UiAction, UiNode};
 
     fn sample_snap() -> UiSnapshot {
         UiSnapshot {
             browser_tabs: vec![
-                BrowserTab { title: "GitHub - BUADive".into(), is_selected: true, ..Default::default() },
+                BrowserTab { title: "GitHub - WisperDive".into(), is_selected: true, ..Default::default() },
                 BrowserTab { title: "YouTube — Watch".into(), is_selected: false, ..Default::default() },
             ],
             nodes: vec![
