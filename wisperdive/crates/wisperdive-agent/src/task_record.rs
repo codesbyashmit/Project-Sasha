@@ -2,7 +2,7 @@
 //! application-level session state (DIVE2.md §Voice & Memory / MiniSkydive / Skydive-Neo).
 
 use crate::gate::WindowBinding;
-use buadive_core::{SteerEvent, SteerSignal, VerificationState};
+use wisperdive_core::{SteerEvent, SteerSignal, VerificationState};
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -157,8 +157,8 @@ pub struct VerifiedScrollTarget {
 }
 
 impl VerifiedScrollTarget {
-    pub fn rect(&self) -> buadive_uia::Rect {
-        buadive_uia::Rect {
+    pub fn rect(&self) -> wisperdive_uia::Rect {
+        wisperdive_uia::Rect {
             left: self.left,
             top: self.top,
             right: self.right,
@@ -294,7 +294,7 @@ pub struct TaskRecord {
 impl TaskRecord {
     pub fn from_utterance(ev: &SteerEvent) -> Self {
         let mut rec = Self {
-            id: buadive_core::Uuid::new_v4().to_string(),
+            id: wisperdive_core::Uuid::new_v4().to_string(),
             goal: ev.text.trim().to_string(),
             constraints: Vec::new(),
             source_utterances: Vec::new(),
@@ -378,8 +378,8 @@ impl TaskRecord {
         if matches!(
             low.as_str(),
             "stop" | "cancel" | "wait" | "pause" | "pause it" | "wait, pause it" | "what's left" | "whats left" | "scratch that" | "never mind"
-        ) || buadive_core::indonesian::command(body).is_some()
-            || buadive_core::romanian::is_control(body)
+        ) || wisperdive_core::indonesian::command(body).is_some()
+            || wisperdive_core::romanian::is_control(body)
         {
             return false;
         }
