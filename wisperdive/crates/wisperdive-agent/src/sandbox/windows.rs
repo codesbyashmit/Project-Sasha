@@ -40,7 +40,7 @@ fn shared_state_file() -> &'static Arc<Mutex<Option<PathBuf>>> {
     SANDBOX_STATE_FILE.get_or_init(|| Arc::new(Mutex::new(None)))
 }
 
-/// Entry point invoked by `buadive sandbox-window --state-file <path>`.
+/// Entry point invoked by `wisperdive sandbox-window --state-file <path>`.
 pub fn run_sandbox_window_process(state_file: &Path) -> Result<()> {
     *shared_state_file().lock() = Some(state_file.to_path_buf());
     let hwnd = create_sandbox_window()?;
@@ -132,7 +132,7 @@ unsafe extern "system" fn sandbox_wnd_proc(
 fn create_sandbox_window() -> Result<HWND> {
     unsafe {
         let hinstance = GetModuleHandleW(None)?;
-        let class_name = w!("BUADiveSandboxWindowClass");
+        let class_name = w!("WisperDiveSandboxWindowClass");
         let wc = WNDCLASSW {
             style: CS_HREDRAW | CS_VREDRAW,
             lpfnWndProc: Some(sandbox_wnd_proc),
@@ -145,7 +145,7 @@ fn create_sandbox_window() -> Result<HWND> {
         let hwnd = CreateWindowExW(
             Default::default(),
             class_name,
-            w!("BUADive Sandbox Target"),
+            w!("WisperDive Sandbox Target"),
             WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_VISIBLE,
             180,
             180,
