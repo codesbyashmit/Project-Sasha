@@ -1,6 +1,6 @@
 use crate::harness::AgentHarness;
 use anyhow::{anyhow, Result};
-use buadive_core::AppConfig;
+use wisperdive_core::AppConfig;
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 use std::process::{Child, Command};
@@ -44,7 +44,7 @@ impl SandboxState {
     }
 }
 
-/// Cross-process handle to the native Sandbox Target window (`buadive sandbox-window`).
+/// Cross-process handle to the native Sandbox Target window (`wisperdive sandbox-window`).
 /// Running out-of-process ensures authentic cross-process accessibility testing.
 pub struct SandboxHandle {
     pub hwnd: isize,
@@ -56,7 +56,7 @@ impl SandboxHandle {
     pub fn spawn() -> Result<Self> {
         let exe = std::env::current_exe()?;
         let state_file = std::env::temp_dir().join(format!(
-            "buadive-sandbox-{}.json",
+            "wisperdive-sandbox-{}.json",
             uuid::Uuid::new_v4()
         ));
 
@@ -213,7 +213,7 @@ pub async fn run_sandbox_deterministic_tests(
             .executor
             .execute(
                 "type_text",
-                &serde_json::json!({ "id": eid, "text": "BUADive Fast", "clear": true }),
+                &serde_json::json!({ "id": eid, "text": "WisperDive Fast", "clear": true }),
                 Some(&current_snap),
                 cfg,
             )
@@ -265,9 +265,9 @@ pub async fn run_sandbox_deterministic_tests(
     tokio::time::sleep(Duration::from_millis(120)).await;
     let st = sandbox.state();
     #[cfg(target_os = "linux")]
-    let passed = st.submitted_text == "BUADive Fast" && st.turbo_enabled && st.counter == 1;
+    let passed = st.submitted_text == "WisperDive Fast" && st.turbo_enabled && st.counter == 1;
     #[cfg(not(target_os = "linux"))]
-    let passed = st.submitted_text == "BUADive Fast" && st.turbo_enabled && st.counter >= 1;
+    let passed = st.submitted_text == "WisperDive Fast" && st.turbo_enabled && st.counter >= 1;
     results.push(TestCaseResult {
         name: "Sandbox Native UIA Execution (Type + Submit + Toggle + Click)".into(),
         mode: TestMode::Sandbox,
@@ -286,7 +286,7 @@ pub async fn run_sandbox_deterministic_tests(
 
     // Exercise a coordinate click without supplying a UIA ID. The Linux
     // independent path must resolve the control without pointer injection.
-    let pointer = buadive_cursor::cursor_pos;
+    let pointer = wisperdive_cursor::cursor_pos;
     let begin = Instant::now();
     let before = pointer();
     #[cfg(target_os = "linux")]
@@ -299,7 +299,7 @@ pub async fn run_sandbox_deterministic_tests(
     #[cfg(not(target_os = "linux"))]
     let pressed = current_snap.find_node(None, Some("Increment Counter")).is_some_and(|n| {
         let (x,y) = n.center();
-        buadive_cursor::mouse_click(sandbox.hwnd, x, y, false, false).is_ok()
+        wisperdive_cursor::mouse_click(sandbox.hwnd, x, y, false, false).is_ok()
     });
     while pressed && begin.elapsed() < Duration::from_millis(350) && sandbox.state().counter <= st.counter {
         tokio::time::sleep(Duration::from_millis(5)).await;
