@@ -1,7 +1,7 @@
 #![cfg(windows)]
 use anyhow::ensure;
-use buadive_cursor::{ScreenResolution, ScreenshotScope, capture_screenshot};
-use buadive_uia::UiaEngine;
+use wisperdive_cursor::{ScreenResolution, ScreenshotScope, capture_screenshot};
+use wisperdive_uia::UiaEngine;
 
 #[tokio::test]
 #[ignore = "Captures the current Excalidraw canvas to target for visual inspection"]
@@ -17,7 +17,7 @@ async fn inspect_excalidraw_canvas() -> anyhow::Result<()> {
         .find(|n| n.role == "doc" && n.value.as_deref() == Some("https://excalidraw.com/"))
         .ok_or_else(|| anyhow::anyhow!("Expected Excalidraw in the foreground"))?;
     ensure!(
-        buadive_cursor::foreground_window_rect().map(|w| w.0) == Some(snap.window.hwnd),
+        wisperdive_cursor::foreground_window_rect().map(|w| w.0) == Some(snap.window.hwnd),
         "Window changed"
     );
     let r = doc.rect;
