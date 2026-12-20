@@ -2,7 +2,7 @@
 //! it responds. The planner still chooses the point and the harness owns consent.
 use super::{ToolExecutor, UiSnapshot};
 use anyhow::{Result, ensure};
-use buadive_core::{SteerEvent, SteerSignal, SteeringHub};
+use wisperdive_core::{SteerEvent, SteerSignal, SteeringHub};
 use serde_json::Value;
 use std::time::{Duration, Instant};
 use tokio::sync::broadcast::{Receiver, error::TryRecvError};
@@ -102,7 +102,7 @@ pub(crate) fn game_window(snap: &UiSnapshot) -> bool {
     else {
         return false;
     };
-    buadive_uia::is_browser_process(&window.process_name)
+    wisperdive_uia::is_browser_process(&window.process_name)
         && !score.is_empty()
         && score.bytes().all(|c| c.is_ascii_digit() || c == b',')
         && (suffix.is_empty() || suffix.starts_with(" — ") || suffix.starts_with(" - "))
@@ -319,7 +319,7 @@ impl ToolExecutor {
         loop {
             interrupt.check(hub)?;
             let mut stalled = false;
-            let tap = buadive_cursor::input::independent_score_tap(
+            let tap = wisperdive_cursor::input::independent_score_tap(
                 &snap.window,
                 x,
                 y,
@@ -359,7 +359,7 @@ impl ToolExecutor {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use buadive_uia::{Rect, UiNode, WindowInfo};
+    use wisperdive_uia::{Rect, UiNode, WindowInfo};
     use serde_json::json;
 
     fn game() -> UiSnapshot {
@@ -387,7 +387,7 @@ mod tests {
             "Go play some cookie clicker.",
             "Use an auto-clicker on the cookie.",
             "Play Cookie Clicker on another tab.",
-            "Hey Dive, spam click the big cookie.",
+            "Hey WisperDive, spam click the big cookie.",
             "Play Cookie Clicker!",
             "Keep clicking the big cookie",
             "Click the cookie until I say stop.",
