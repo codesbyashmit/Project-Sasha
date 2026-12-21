@@ -1,5 +1,5 @@
 use super::*;
-use buadive_core::Uuid;
+use wisperdive_core::Uuid;
 
 fn supports_accounts(kind: &ProviderKind) -> bool {
     kind.is_byok()
