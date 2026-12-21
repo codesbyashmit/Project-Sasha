@@ -1,9 +1,9 @@
 use anyhow::{anyhow, Result};
-use buadive_agent::{AgentHarness, harness::{Activity, LiveStatus}};
-use buadive_core::{AppConfig, NotchMode, SteeringHub};
-use buadive_voice::VoiceEngine;
+use wisperdive_agent::{AgentHarness, harness::{Activity, LiveStatus}};
+use wisperdive_core::{AppConfig, NotchMode, SteeringHub};
+use wisperdive_voice::VoiceEngine;
 use fontdue::Font;
-use buadive_cursor::typography::{inter, char_advance, draw_text};
+use wisperdive_cursor::typography::{inter, char_advance, draw_text};
 use keyframe::ease;
 use keyframe::functions::{EaseInOutCubic, EaseInOutQuart, EaseInOutQuad, EaseOutCubic};
 use parking_lot::RwLock;
@@ -51,7 +51,7 @@ const EXPAND_LINE_H: f32 = 15.5;
 const EXPAND_PAD_BOT: f32 = 10.0;
 const MAX_EXPAND_LINES: usize = 7;
 
-/// Keep notch gently visible for 14s after BUADive finishes answering so the user can read Output!
+/// Keep notch gently visible for 14s after WisperDive finishes answering so the user can read Output!
 const OUTPUT_HOLD_SECS: u64 = 14;
 
 static LENS_REV: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
@@ -221,7 +221,7 @@ pub fn spawn_dynamic_notch(shared: Arc<NotchShared>) -> Result<()> {
     });
 
     std::thread::Builder::new()
-        .name("buadive-dynamic-notch".into())
+        .name("wisperdive-dynamic-notch".into())
         .spawn(move || {
             if let Err(e) = run_notch_window(shared) {
                 tracing::warn!("Dynamic Notch thread exited: {e:#}");
@@ -236,7 +236,7 @@ fn toggle_mic(hwnd: Window) {
         st.mic_until = Some(Instant::now() + Duration::from_millis(1400));
         if on {
             // DIVE2 §1: Trigger concurrent UIA, readiness, and network preparation on mic activation!
-            st.shared.hub.send(buadive_core::SteerEvent::prepare_session(""));
+            st.shared.hub.send(wisperdive_core::SteerEvent::prepare_session(""));
         } else {
             st.expanded_row = None;
         }
@@ -246,12 +246,12 @@ fn toggle_mic(hwnd: Window) {
 }
 
 fn trigger_dive_lens_point(hwnd: Window) {
-    let Some((x, y)) = buadive_cursor::cursor_pos() else { return };
+    let Some((x, y)) = wisperdive_cursor::cursor_pos() else { return };
     if let Some(st) = state_slot().lock().as_mut() {
         let rev = LENS_REV.fetch_add(1, Ordering::Relaxed);
         let sel = st.shared.harness.lens.append_gesture(
-            buadive_cursor::LensGesture::Point { x, y },
-            buadive_cursor::LensMode::ShowMe,
+            wisperdive_cursor::LensGesture::Point { x, y },
+            wisperdive_cursor::LensMode::ShowMe,
             rev,
         );
         let _ = sel.show_preview();
@@ -260,7 +260,7 @@ fn trigger_dive_lens_point(hwnd: Window) {
             .set_status_text("Dive Lens pinned · ask or act (Esc to clear)");
         st.shared
             .hub
-            .send(buadive_core::SteerEvent::prepare_session(""));
+            .send(wisperdive_core::SteerEvent::prepare_session(""));
         if !st.shared.voice.is_listening() && st.shared.voice.ui_state().ready {
             st.shared.voice.start_listening();
         }
@@ -311,7 +311,7 @@ fn update_caption(st: &mut NotchWindowState) {
     if on && !draft.is_empty() {
         if draft.len() != st.drafted {
             st.drafted = draft.len();
-            buadive_cursor::stream_caption(draft);
+            wisperdive_cursor::stream_caption(draft);
         }
         return;
     }
@@ -324,8 +324,8 @@ fn update_caption(st: &mut NotchWindowState) {
     let new = latest.filter(|_| latest != st.caption);
     (st.caption, st.drafted) = (latest, 0);
     match new {
-        Some(_) => buadive_cursor::show_caption(text, buadive_cursor::reading_time(text)),
-        None => buadive_cursor::clear_caption(),
+        Some(_) => wisperdive_cursor::show_caption(text, wisperdive_cursor::reading_time(text)),
+        None => wisperdive_cursor::clear_caption(),
     }
 }
 
@@ -490,7 +490,7 @@ fn handle_notch_click(hwnd: Window, x: i32, y: i32) {
         match hit_test_expanded(st, x, y) {
             NotchHit::Stop => {
                 let live = live_status(st);
-                let _ = buadive_cursor::emergency_release_all_inputs();
+                let _ = wisperdive_cursor::emergency_release_all_inputs();
                 st.shared.hub.request_cancel();
                 st.shared.voice.stop_listening();
                 st.shared.harness.lens.clear();
@@ -609,10 +609,10 @@ fn tick_notch_animation(hwnd: Window) {
         update_caption(st);
         let live = live_status(st);
         if live.running
-            && !buadive_cursor::is_synthetic_escape_active()
+            && !wisperdive_cursor::is_synthetic_escape_active()
             && escape_down()
         {
-            let _ = buadive_cursor::emergency_release_all_inputs();
+            let _ = wisperdive_cursor::emergency_release_all_inputs();
             st.shared.harness.lens.clear();
             st.shared.hub.request_cancel();
         }
@@ -719,8 +719,8 @@ fn tick_notch_animation(hwnd: Window) {
 }
 
 fn resolve_speech_text(
-    voice: &buadive_voice::VoiceUiState,
-    live: &buadive_agent::LiveStatus,
+    voice: &wisperdive_voice::VoiceUiState,
+    live: &wisperdive_agent::LiveStatus,
     stop_flash_until: Option<Instant>,
 ) -> String {
     if stop_flash_until.is_some_and(|until| Instant::now() < until) {
@@ -1252,7 +1252,7 @@ fn paint_compact_notch(
             scale_rgb((248, 248, 252), alpha_f),
         );
 
-        let primary_w = buadive_cursor::typography::measure_text(&shown_primary, primary_px, Some(fb));
+        let primary_w = wisperdive_cursor::typography::measure_text(&shown_primary, primary_px, Some(fb));
         let rem_w = max_text_w - primary_w - 8.0 * scale;
         let transcribing = rows.listening && !rows.partial.is_empty();
         let inline_sub = if transcribing {
@@ -1265,7 +1265,7 @@ fn paint_compact_notch(
         if !inline_sub.is_empty() && rem_w > 34.0 * scale {
             if let Some(fr) = face_reg {
                 let dot_prefix = "· ";
-                let dot_w = buadive_cursor::typography::measure_text(dot_prefix, sub_px, Some(fr));
+                let dot_w = wisperdive_cursor::typography::measure_text(dot_prefix, sub_px, Some(fr));
                 let body_max = (rem_w - dot_w).max(20.0 * scale);
                 let shown_body = if transcribing || phase == CompactPhase::Speaking {
                     truncate_tail(inline_sub, fr, sub_px, body_max)
@@ -1311,7 +1311,7 @@ fn paint_compact_notch(
         }
         if let Some(fb) = face_bold {
             let hide_px = 10.2 * scale;
-            let hw = buadive_cursor::typography::measure_text("Hide", hide_px, Some(fb));
+            let hw = wisperdive_cursor::typography::measure_text("Hide", hide_px, Some(fb));
             let hx = ((hx0 + hx1) * 0.5 * scale - hw * 0.5) as i32;
             let hy = (((hy0 + hy1) * 0.5 + 3.4) * scale) as i32;
             let col = if hovered_hide {
@@ -1509,7 +1509,7 @@ fn paint_notch(
     };
     let phase = phase_owned.as_str();
     let face = bold.or(regular);
-    let badge_w = 34. + buadive_cursor::typography::measure_text(phase, 11. * scale, face) / scale;
+    let badge_w = 34. + wisperdive_cursor::typography::measure_text(phase, 11. * scale, face) / scale;
     let badge_x = if stop_active { lw - 43. - badge_w } else { lw - 14. - badge_w };
     if !phase.is_empty() {
         paint.set_color(Color::from_rgba8(239, 239, 241, alpha));
@@ -1669,7 +1669,7 @@ fn paint_notch(
             frame.fill_path(&cover, &paint, FillRule::Winding, transform, None);
             let size = 19. * scale;
             let title = truncate_head(text, f, size, (lw - 50.) * scale);
-            let width: f32 = buadive_cursor::typography::measure_text(&title, size, Some(f));
+            let width: f32 = wisperdive_cursor::typography::measure_text(&title, size, Some(f));
             let mut layer = Pixmap::new(w as u32, (36. * scale).ceil() as u32)?;
             draw_text(&mut layer, f, &title, size, ((w - width) * 0.5) as i32,
                 (24. * scale) as i32, (246, 246, 248));
@@ -1823,7 +1823,7 @@ fn truncate_tail(text: &str, f: &Font, size: f32, max_w: f32) -> String {
 }
 
 fn truncate_head(text: &str, f: &Font, size: f32, max_w: f32) -> String {
-    buadive_cursor::typography::fit(text, size, Some(f), max_w)
+    wisperdive_cursor::typography::fit(text, size, Some(f), max_w)
 }
 
 fn wrap_text_lines(
@@ -1833,7 +1833,7 @@ fn wrap_text_lines(
     max_w: f32,
     max_lines: usize,
 ) -> Vec<String> {
-    let measure = |s: &str| buadive_cursor::typography::measure_text(s, size, font);
+    let measure = |s: &str| wisperdive_cursor::typography::measure_text(s, size, font);
     let mut out: Vec<String> = Vec::new();
     let push_capped = |out: &mut Vec<String>, s: String| -> bool {
         out.push(s);
