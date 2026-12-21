@@ -1,17 +1,17 @@
-//! Dive 3 built-in MCP server (`buadive mcp` stdio AND `buadive mcp --http 127.0.0.1:8787`
+//! Dive 3 built-in MCP server (`wisperdive mcp` stdio AND `wisperdive mcp --http 127.0.0.1:8787`
 //! Streamable HTTP transport — implements GitHub Issue #5!).
 //!
-//! Exposes BUA Dive's pure-Rust Windows UIA observation, execution, Dive Lens, status,
+//! Exposes WisperDive's pure-Rust Windows UIA observation, execution, Dive Lens, status,
 //! and emergency-stop controls to Claude Code, Codex, Antigravity, Cursor, OpenCode,
 //! and T3 Code over standard JSON-RPC 2.0 `stdio` or localhost Streamable HTTP —
 //! enforcing `excluded_apps`, `stale_target` re-verification, `confirm_dialog_enabled`,
 //! and emergency cancellation on every call!
 
 use anyhow::{Context, Result};
-use buadive_agent::ToolExecutor;
-use buadive_core::{AppConfig, SteeringHub};
-use buadive_cursor::{emergency_release_all_inputs, AppCatalog, DiveLensStore};
-use buadive_uia::UiaEngine;
+use wisperdive_agent::ToolExecutor;
+use wisperdive_core::{AppConfig, SteeringHub};
+use wisperdive_cursor::{emergency_release_all_inputs, AppCatalog, DiveLensStore};
+use wisperdive_uia::UiaEngine;
 use serde_json::{json, Value};
 use std::io::{BufRead, Write};
 use std::sync::Arc;
@@ -34,7 +34,7 @@ pub fn mcp_tool_catalog() -> Value {
         },
         {
             "name": "desktop_act",
-            "description": "Execute a single BUA Dive desktop tool (click, type_text, open_url, open_app, switch_tab, hotkey, scroll, screenshot, show_numbers, click_number, etc.) with live UIA stale_target and privacy guards.",
+            "description": "Execute a single WisperDive desktop tool (click, type_text, open_url, open_app, switch_tab, hotkey, scroll, screenshot, show_numbers, click_number, etc.) with live UIA stale_target and privacy guards.",
             "inputSchema": {
                 "type": "object",
                 "required": ["tool"],
@@ -51,7 +51,7 @@ pub fn mcp_tool_catalog() -> Value {
         },
         {
             "name": "desktop_status",
-            "description": "Return BUA Dive version, foreground window metadata, and active privacy/safety settings.",
+            "description": "Return WisperDive version, foreground window metadata, and active privacy/safety settings.",
             "inputSchema": { "type": "object", "properties": {} }
         },
         {
@@ -101,7 +101,7 @@ pub fn handle_protocol_message(msg: &Value) -> Result<Option<Value>, (Value, Str
                 "protocolVersion": MCP_PROTOCOL_VERSION,
                 "capabilities": { "tools": { "listChanged": false } },
                 "serverInfo": {
-                    "name": "buadive",
+                    "name": "wisperdive",
                     "version": env!("CARGO_PKG_VERSION")
                 }
             }),
@@ -394,7 +394,7 @@ fn is_loopback_origin(origin: &str) -> bool {
 }
 
 /// Rejects non-loopback bind addresses unless `allow_non_loopback` is explicitly set AND a
-/// caller-provided `BUADIVE_MCP_TOKEN` is configured (#61).
+/// caller-provided `WISPERDIVE_MCP_TOKEN` is configured (#61).
 pub fn validate_http_bind_addr(
     bind_addr: &str,
     allow_non_loopback: bool,
@@ -414,7 +414,7 @@ pub fn validate_http_bind_addr(
     if !addr.ip().is_loopback() {
         anyhow::ensure!(
             allow_non_loopback && has_explicit_token,
-            "Refusing to bind MCP HTTP server on non-loopback address '{bind_addr}'. Set BUADIVE_MCP_ALLOW_NON_LOOPBACK=1 and BUADIVE_MCP_TOKEN to explicitly expose it."
+            "Refusing to bind MCP HTTP server on non-loopback address '{bind_addr}'. Set WISPERDIVE_MCP_ALLOW_NON_LOOPBACK=1 and WISPERDIVE_MCP_TOKEN to explicitly expose it."
         );
     }
     Ok(())
@@ -467,10 +467,10 @@ pub fn authorize_http_request(
 /// (defaults to loopback `127.0.0.1:8787` for local safety, with mandatory Bearer token, Host,
 /// and Origin verification per #61).
 pub async fn run_http_server(bind_addr: &str) -> Result<()> {
-    let allow_non_loopback = std::env::var("BUADIVE_MCP_ALLOW_NON_LOOPBACK")
+    let allow_non_loopback = std::env::var("WISPERDIVE_MCP_ALLOW_NON_LOOPBACK")
         .map(|v| v == "1" || v.eq_ignore_ascii_case("true"))
         .unwrap_or(false);
-    let env_token = std::env::var("BUADIVE_MCP_TOKEN")
+    let env_token = std::env::var("WISPERDIVE_MCP_TOKEN")
         .ok()
         .map(|t| t.trim().to_string())
         .filter(|t| !t.is_empty());
@@ -479,8 +479,8 @@ pub async fn run_http_server(bind_addr: &str) -> Result<()> {
     let token = Arc::new(env_token.unwrap_or_else(|| {
         format!(
             "{}{}",
-            buadive_core::Uuid::new_v4().simple(),
-            buadive_core::Uuid::new_v4().simple()
+            wisperdive_core::Uuid::new_v4().simple(),
+            wisperdive_core::Uuid::new_v4().simple()
         )
     }));
 
@@ -494,10 +494,10 @@ pub async fn run_http_server(bind_addr: &str) -> Result<()> {
     let listener = TcpListener::bind(bind_addr)
         .await
         .with_context(|| format!("Failed to bind MCP Streamable HTTP server on {bind_addr}"))?;
-    tracing::info!("BUA Dive MCP Streamable HTTP listening on http://{bind_addr}/mcp (Bearer auth enabled)");
-    eprintln!("BUA Dive MCP Streamable HTTP listening on http://{bind_addr}/mcp");
+    tracing::info!("WisperDive MCP Streamable HTTP listening on http://{bind_addr}/mcp (Bearer auth enabled)");
+    eprintln!("WisperDive MCP Streamable HTTP listening on http://{bind_addr}/mcp");
     if generated {
-        eprintln!("BUA Dive MCP Bearer Token (pass as Authorization: Bearer <token>): {token}");
+        eprintln!("WisperDive MCP Bearer Token (pass as Authorization: Bearer <token>): {token}");
     }
 
     loop {
@@ -553,7 +553,7 @@ pub async fn run_http_server(bind_addr: &str) -> Result<()> {
                     Err((code, err_body)) => (code, err_body),
                     Ok(()) if req.method == "GET" && (req.path == "/health" || req.path == "/") => (
                         "200 OK",
-                        json!({"ok": true, "server": "buadive", "version": env!("CARGO_PKG_VERSION"), "endpoint": "/mcp"}).to_string(),
+                        json!({"ok": true, "server": "wisperdive", "version": env!("CARGO_PKG_VERSION"), "endpoint": "/mcp"}).to_string(),
                     ),
                     Ok(()) if req.method == "POST" && (req.path == "/mcp" || req.path == "/") => {
                         match serde_json::from_slice::<Value>(&req.body) {
@@ -603,7 +603,7 @@ mod tests {
         let init = json!({"jsonrpc":"2.0","id":1,"method":"initialize","params":{}});
         let resp = handle_protocol_message(&init).unwrap().unwrap();
         assert_eq!(resp["id"], 1);
-        assert_eq!(resp["result"]["serverInfo"]["name"], "buadive");
+        assert_eq!(resp["result"]["serverInfo"]["name"], "wisperdive");
         assert_eq!(resp["result"]["protocolVersion"], MCP_PROTOCOL_VERSION);
 
         let notif = json!({"jsonrpc":"2.0","method":"notifications/initialized"});
