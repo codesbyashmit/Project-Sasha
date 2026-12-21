@@ -21,7 +21,7 @@ pub struct Instance(Mutex<Option<OwnedHandle>>);
 /// Copies that share a config file count as the same app. Separate profiles stay independent.
 fn event_name(config: &Path) -> HSTRING {
     let hash = Sha256::digest(config.to_string_lossy().to_lowercase());
-    HSTRING::from(format!("Local\\BUADive-{hash:x}"))
+    HSTRING::from(format!("Local\\WisperDive-{hash:x}"))
 }
 
 /// Returns `None` after asking the copy that already runs to show its window.
