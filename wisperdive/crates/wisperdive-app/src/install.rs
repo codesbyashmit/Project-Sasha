@@ -7,7 +7,7 @@
 //! - Falls back cleanly to single-stream download with 3x retry when Range isn't supported.
 //! - Verifies full SHA-256 digest before atomic replace and skips already-verified files on disk.
 use anyhow::{Context, Result, anyhow, ensure};
-use buadive_core::{SpeechModel, VoiceConfig, paths::{ONNX_LIB, TRANSCRIBE_LIB}};
+use wisperdive_core::{SpeechModel, VoiceConfig, paths::{ONNX_LIB, TRANSCRIBE_LIB}};
 use sha2::{Digest, Sha256};
 use std::io::Read;
 use std::path::{Path, PathBuf};
@@ -20,7 +20,7 @@ use tokio::io::AsyncWriteExt;
 const RANGE_WORKERS: usize = 6;
 const RANGE_THRESHOLD: u64 = 8 * 1024 * 1024;
 const SLICE_MAX_ATTEMPTS: usize = 3;
-const USER_AGENT: &str = concat!("BUADive/", env!("CARGO_PKG_VERSION"));
+const USER_AGENT: &str = concat!("WisperDive/", env!("CARGO_PKG_VERSION"));
 
 type PinnedFile = (&'static str, &'static str, u64, &'static str);
 #[cfg(windows)]
@@ -84,13 +84,13 @@ pub fn reflex_download_mb() -> u64 {
 /// Pinned immutable Hugging Face files for `OmniJev/OneJev-0.8B` (GGUF Q4_K_M + mmproj-Q8_0, 751 MB total).
 const ONEJEV_FILES: [PinnedFile; 2] = [
     (
-        buadive_providers::onejev::ONEJEV_MODEL_FILE,
+        wisperdive_providers::onejev::ONEJEV_MODEL_FILE,
         "https://huggingface.co/mradermacher/OneJev-0.8B-GGUF/resolve/428e979708430abab4317e86575cbafad0e9bec4/OneJev-0.8B.Q4_K_M.gguf",
         672_330_176,
         "7d944c726877d369bd131f9e8d74861cd2580a116799c128085a1f2e08d1509b",
     ),
     (
-        buadive_providers::onejev::ONEJEV_MMPROJ_FILE,
+        wisperdive_providers::onejev::ONEJEV_MMPROJ_FILE,
         "https://huggingface.co/mradermacher/OneJev-0.8B-GGUF/resolve/428e979708430abab4317e86575cbafad0e9bec4/OneJev-0.8B.mmproj-Q8_0.gguf",
         115_923_712,
         "bef1d4970ec7ac0c4bb5cfb96e73472c61fbfa7915a1d7cfe9dd2a497f97a360",
@@ -101,13 +101,13 @@ const ONEJEV_FILES: [PinnedFile; 2] = [
 /// (domain-imatrix Q4_K_M + mmproj-Q8_0 + RIL GBNF, 620 MiB total — replaces both Reflex & OneJev).
 const DIVE_VISION_FILES: [PinnedFile; 3] = [
     (
-        buadive_providers::onejev::DIVE_VISION_MODEL_FILE,
+        wisperdive_providers::onejev::DIVE_VISION_MODEL_FILE,
         "https://huggingface.co/alisharjeell/dive-vision-0.8b-gguf/resolve/0356c51e59634c91aa792ef7d08908efd0d90226/dive-vision-0.8b-Q4_K_M.gguf",
         534_707_392,
         "611a2180fdbaa3159064e646dae84a4fd08340d4d6acc02d22dea663e78769f7",
     ),
     (
-        buadive_providers::onejev::DIVE_VISION_MMPROJ_FILE,
+        wisperdive_providers::onejev::DIVE_VISION_MMPROJ_FILE,
         "https://huggingface.co/alisharjeell/dive-vision-0.8b-gguf/resolve/0356c51e59634c91aa792ef7d08908efd0d90226/dive-vision-0.8b.mmproj-Q8_0.gguf",
         115_923_136,
         "f1d6ceca3b686467071107762003623c2df972adce71f37953eb8f93126006f5",
@@ -133,11 +133,11 @@ pub fn onejev_download_mb() -> u64 {
 /// Total missing download size in MiB for Ultra-Fast local models.
 /// Satisfied by either the unified `Dive-Vision-0.8B` pack (620 MiB) or both legacy packs.
 pub fn ultra_fast_missing_mb() -> u64 {
-    if buadive_providers::discover_dive_vision().is_installed() {
+    if wisperdive_providers::discover_dive_vision().is_installed() {
         return 0;
     }
-    if buadive_providers::discover_local_reflex().model_path.is_some()
-        && buadive_providers::discover_onejev().is_installed()
+    if wisperdive_providers::discover_local_reflex().model_path.is_some()
+        && wisperdive_providers::discover_onejev().is_installed()
     {
         return 0;
     }
@@ -495,25 +495,25 @@ async fn download_pinned_set_with_client(
 
 /// One-click SHA-256-verified installer for `Dive-Reflex-0.6B` (`Q4_K_M` + `dive_ril.gbnf`).
 pub async fn download_reflex(progress: impl FnMut(u8) + Send) -> Result<PathBuf> {
-    let dir = buadive_providers::reflex_pack_dir()
+    let dir = wisperdive_providers::reflex_pack_dir()
         .context("Missing local application folder for reflex-pack")?;
     download_pinned_set(&dir, &REFLEX_FILES, progress).await?;
     Ok(dir)
 }
 
 /// One-click SHA-256-verified installer for `OmniJev/OneJev-0.8B` (GGUF Q4_K_M + vision mmproj)
-/// into `%LOCALAPPDATA%\BUADive-Computer\onejev-pack\`. Skips files already on disk with matching hash.
+/// into `%LOCALAPPDATA%\WisperDive-Computer\onejev-pack\`. Skips files already on disk with matching hash.
 pub async fn download_onejev(progress: impl FnMut(u8) + Send) -> Result<PathBuf> {
-    let dir = buadive_providers::onejev_pack_dir()
+    let dir = wisperdive_providers::onejev_pack_dir()
         .context("Missing local application folder for onejev-pack")?;
     download_pinned_set(&dir, &ONEJEV_FILES, progress).await?;
     Ok(dir)
 }
 
 /// One-click SHA-256-verified installer for unified `Dive-Vision-0.8B` (GGUF Q4_K_M + mmproj + GBNF)
-/// into `%LOCALAPPDATA%\BUADive-Computer\vision-pack\`.
+/// into `%LOCALAPPDATA%\WisperDive-Computer\vision-pack\`.
 pub async fn download_dive_vision(progress: impl FnMut(u8) + Send) -> Result<PathBuf> {
-    let dir = buadive_providers::vision_pack_dir()
+    let dir = wisperdive_providers::vision_pack_dir()
         .context("Missing local application folder for vision-pack")?;
     download_pinned_set(&dir, &DIVE_VISION_FILES, progress).await?;
     Ok(dir)
@@ -540,13 +540,13 @@ const REQUIRED: [&str; 4] = [TRANSCRIBE_LIB, ONNX_LIB, "ggml.dll", "ggml-cpu-x64
 const REQUIRED: [&str; 6] = [TRANSCRIBE_LIB, ONNX_LIB, "libggml.dylib", "libggml-base.dylib", "libggml-cpu.dylib", "libggml-metal.dylib"];
 
 pub fn folder() -> Result<PathBuf> {
-    Ok(buadive_core::paths::local_data_root().context("Missing local application folder")?
-        .join("BUADive-Computer").join("voice-0.6"))
+    Ok(wisperdive_core::paths::local_data_root().context("Missing local application folder")?
+        .join("WisperDive-Computer").join("voice-0.6"))
 }
 
 pub fn models_folder() -> Result<PathBuf> {
-    Ok(buadive_core::paths::local_data_root().context("Missing local application folder")?
-        .join("BUADive-Computer").join("models"))
+    Ok(wisperdive_core::paths::local_data_root().context("Missing local application folder")?
+        .join("WisperDive-Computer").join("models"))
 }
 
 pub fn configure(cfg: &mut VoiceConfig, dir: &Path, model: SpeechModel) {
@@ -655,7 +655,7 @@ pub async fn download(
 #[tokio::test]
 #[ignore = "Downloads the pinned voice pack (333 MB)"]
 async fn verify_voice_pack() -> Result<()> {
-    let path = std::env::temp_dir().join(format!("buadive-voice-test-{}", std::process::id()));
+    let path = std::env::temp_dir().join(format!("wisperdive-voice-test-{}", std::process::id()));
     std::fs::create_dir(&path)?;
     download(&path, SpeechModel::Moonshine, |p| if p % 10 == 0 { println!("{p}%"); }).await?;
     check_pack(&path, SpeechModel::Moonshine)
@@ -665,11 +665,11 @@ async fn verify_voice_pack() -> Result<()> {
 fn check_pack(path: &Path, model: SpeechModel) -> Result<()> {
     let mut cfg = VoiceConfig::default();
     configure(&mut cfg, path, model);
-    let engine = buadive_voice::TranscribeEngine::load(Path::new(&cfg.transcribe_dll_path),
+    let engine = wisperdive_voice::TranscribeEngine::load(Path::new(&cfg.transcribe_dll_path),
         Path::new(&cfg.stt_model_path), 2, false)?;
     println!("Loaded transcribe {}", engine.version());
     drop(engine);
-    let vad = buadive_voice::VadEngine::load_or_fallback(Path::new(&cfg.vad_model_path), 512, 32);
+    let vad = wisperdive_voice::VadEngine::load_or_fallback(Path::new(&cfg.vad_model_path), 512, 32);
     assert_eq!(vad.label(), "Silero Neural VAD");
     Ok(())
 }
@@ -774,7 +774,7 @@ async fn parallel_ranged_downloader_assembles_verifies_retries_and_skips_existin
         }
     });
 
-    let dir = std::env::temp_dir().join(format!("buadive-ranged-dl-{}", buadive_core::Uuid::new_v4()));
+    let dir = std::env::temp_dir().join(format!("wisperdive-ranged-dl-{}", wisperdive_core::Uuid::new_v4()));
     let url: &'static str = Box::leak(format!("http://{addr}/model.gguf").into_boxed_str());
     let client = build_download_client(false).unwrap();
     let seen_100 = Arc::new(std::sync::atomic::AtomicBool::new(false));
