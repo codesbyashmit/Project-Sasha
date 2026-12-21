@@ -3,7 +3,7 @@
 //!
 //! Replaces the legacy Win32 `MessageBoxW` with a custom borderless layered obsidian card
 //! (`tiny_skia` + bundled Inter typography) positioned cleanly below the Dynamic Notch:
-//! - Registers `set_confirm_dialog_hwnd(hwnd)` on creation so BUA Dive's own synthetic
+//! - Registers `set_confirm_dialog_hwnd(hwnd)` on creation so WisperDive's own synthetic
 //!   mouse/keyboard engine cannot click or type into it
 //! - Listens to live local speech via `VoiceEngine::set_confirm_intercept(true)` so saying
 //!   **"Yes" / "Allow" / "Go ahead"** approves, **"No" / "Cancel" / "Stop"** denies, and
@@ -11,10 +11,10 @@
 //! - Also responds to mouse clicks (**Allow**, **Deny**, **Bypass all**) and keyboard
 //!   (`Y` = Allow, `N` / `Esc` = Deny)
 
-use buadive_core::SteeringHub;
-use buadive_cursor::set_confirm_dialog_hwnd;
-use buadive_cursor::typography::{draw_text, inter, measure_text};
-use buadive_voice::VoiceEngine;
+use wisperdive_core::SteeringHub;
+use wisperdive_cursor::set_confirm_dialog_hwnd;
+use wisperdive_cursor::typography::{draw_text, inter, measure_text};
+use wisperdive_voice::VoiceEngine;
 #[cfg(windows)]
 use parking_lot::Mutex;
 #[cfg(windows)]
@@ -96,11 +96,11 @@ impl ConfirmRequest {
 #[allow(dead_code)]
 pub fn classify_voice_approval(transcript: &str) -> Option<ConfirmOutcome> {
     // Before the English words, because "Okay, jangan" is a refusal.
-    if let Some(approved) = buadive_core::indonesian::answer(transcript) {
+    if let Some(approved) = wisperdive_core::indonesian::answer(transcript) {
         return Some(if approved { ConfirmOutcome::Approved } else { ConfirmOutcome::Denied });
     }
     // There is no Romanian phrase for turning confirmations off. That needs the button or the English one.
-    if let Some(approved) = buadive_core::romanian::answer(transcript) {
+    if let Some(approved) = wisperdive_core::romanian::answer(transcript) {
         return Some(if approved { ConfirmOutcome::Approved } else { ConfirmOutcome::Denied });
     }
     let norm: String = transcript
@@ -750,7 +750,7 @@ fn confirm_script(req: &ConfirmRequest) -> String {
         .replace('"', "\\\"")
         .replace('\n', "\\n");
     format!(
-        "button returned of (display dialog \"{body}\" with title \"BUA Dive — Confirm\" buttons {{\"Bypass all\", \"Deny\", \"Allow\"}} default button \"Deny\" cancel button \"Deny\")"
+        "button returned of (display dialog \"{body}\" with title \"WisperDive — Confirm\" buttons {{\"Bypass all\", \"Deny\", \"Allow\"}} default button \"Deny\" cancel button \"Deny\")"
     )
 }
 
@@ -810,7 +810,7 @@ pub fn request_human_confirmation_live(
         started_mic_temporarily,
     };
 
-    let class_name = w!("BUADiveDarkConfirmCard");
+    let class_name = w!("WisperDiveDarkConfirmCard");
     unsafe {
         let hinst = GetModuleHandleW(None).unwrap_or_default();
         CLASS_REGISTERED.get_or_init(|| {
@@ -827,7 +827,7 @@ pub fn request_human_confirmation_live(
         let hwnd = match CreateWindowExW(
             WS_EX_LAYERED | WS_EX_TOPMOST | WS_EX_TOOLWINDOW,
             class_name,
-            w!("BUA Dive — Confirm"),
+            w!("WisperDive — Confirm"),
             WS_POPUP,
             0,
             0,
@@ -984,9 +984,9 @@ mod tests {
                 voice: None,
                 started_mic_temporarily: false,
             };
-            assert_eq!(buadive_cursor::confirm_dialog_hwnd(), 0x7777);
+            assert_eq!(wisperdive_cursor::confirm_dialog_hwnd(), 0x7777);
         }
-        assert_eq!(buadive_cursor::confirm_dialog_hwnd(), 0);
+        assert_eq!(wisperdive_cursor::confirm_dialog_hwnd(), 0);
     }
 }
 
@@ -1010,13 +1010,13 @@ pub fn request_human_confirmation_live(
         started_mic_temporarily,
     };
     let request = || -> anyhow::Result<i32> {
-        let mut child = buadive_core::linux::python(
+        let mut child = wisperdive_core::linux::python(
             r#"
 import gi, sys
 gi.require_version("Gtk", "3.0")
 from gi.repository import Gtk
-dialog = Gtk.MessageDialog(message_type=Gtk.MessageType.QUESTION, text="BUA Dive — Confirm")
-dialog.set_title("BUA Dive — Confirm")
+dialog = Gtk.MessageDialog(message_type=Gtk.MessageType.QUESTION, text="WisperDive — Confirm")
+dialog.set_title("WisperDive — Confirm")
 dialog.format_secondary_text(sys.stdin.read())
 dialog.add_button("Bypass all", 12)
 dialog.add_button("Deny", 10)
@@ -1059,7 +1059,7 @@ sys.exit(answer if answer in (11, 12) else 10)
             std::thread::sleep(std::time::Duration::from_millis(40));
         }
     };
-    buadive_cursor::set_confirm_dialog_hwnd(-1);
+    wisperdive_cursor::set_confirm_dialog_hwnd(-1);
     let response = request();
     match response {
         Ok(11) => ConfirmOutcome::Approved,
