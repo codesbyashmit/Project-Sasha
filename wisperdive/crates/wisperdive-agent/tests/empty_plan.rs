@@ -1,9 +1,9 @@
 //! A model may plan nothing while the user is still speaking. The model endpoint runs on loopback.
-use buadive_agent::{AgentHarness, ToolExecutor};
-use buadive_core::{AppConfig, ProviderKind, SteerEvent, SteeringHub, TraceStore};
-use buadive_cursor::AppCatalog;
-use buadive_providers::ProviderEngine;
-use buadive_uia::UiaEngine;
+use wisperdive_agent::{AgentHarness, ToolExecutor};
+use wisperdive_core::{AppConfig, ProviderKind, SteerEvent, SteeringHub, TraceStore};
+use wisperdive_cursor::AppCatalog;
+use wisperdive_providers::ProviderEngine;
+use wisperdive_uia::UiaEngine;
 use serde_json::{Value, json};
 use std::time::Duration;
 use tokio::{
