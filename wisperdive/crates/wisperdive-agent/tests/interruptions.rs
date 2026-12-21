@@ -1,10 +1,10 @@
-//! Manual desktop integration test. Use a temporary APPDATA and a built BUADIVE_TEST_EXE.
+//! Manual desktop integration test. Use a temporary APPDATA and a built WISPERDIVE_TEST_EXE.
 //! Only the sandbox window is observed. The model endpoint runs on loopback.
-use buadive_agent::{AgentHarness, ToolExecutor};
-use buadive_core::{AppConfig, ProviderKind, SteerEvent, SteeringHub, TraceStore};
-use buadive_cursor::AppCatalog;
-use buadive_providers::ProviderEngine;
-use buadive_uia::UiaEngine;
+use wisperdive_agent::{AgentHarness, ToolExecutor};
+use wisperdive_core::{AppConfig, ProviderKind, SteerEvent, SteeringHub, TraceStore};
+use wisperdive_cursor::AppCatalog;
+use wisperdive_providers::ProviderEngine;
+use wisperdive_uia::UiaEngine;
 use serde_json::{Value, json};
 use std::{
     process::{Child, Command},
@@ -51,11 +51,11 @@ async fn resume_discard_and_stop_during_interruptions() {
         root.file_name()
             .unwrap()
             .to_string_lossy()
-            .starts_with("buadive-test-")
+            .starts_with("wisperdive-test-")
     );
     let state = root.join("sandbox.json");
     let _sandbox = Sandbox(
-        Command::new(std::env::var_os("BUADIVE_TEST_EXE").unwrap())
+        Command::new(std::env::var_os("WISPERDIVE_TEST_EXE").unwrap())
             .args(["sandbox-window", "--state-file"])
             .arg(&state)
             .spawn()
