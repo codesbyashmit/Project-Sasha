@@ -1,6 +1,6 @@
-//! Dive 3 Phase 5 one-command MCP client installer (`buadive connect`, inspired by Freefall).
+//! Dive 3 Phase 5 one-command MCP client installer (`wisperdive connect`, inspired by Freefall).
 //!
-//! Atomically registers `buadive mcp` in Claude Code, Codex, Antigravity, Cursor, OpenCode,
+//! Atomically registers `wisperdive mcp` in Claude Code, Codex, Antigravity, Cursor, OpenCode,
 //! or T3 Code JSON MCP config files with UTF-8 BOM stripping and `--dry-run` preview.
 
 use anyhow::{anyhow, Context, Result};
@@ -60,7 +60,7 @@ impl McpClient {
     }
 }
 
-/// Inserts or updates `mcpServers.buadive` inside a client JSON config file cleanly
+/// Inserts or updates `mcpServers.wisperdive` inside a client JSON config file cleanly
 /// (strips any UTF-8 BOM, preserves all existing keys, writes atomically via temp file + rename).
 pub fn upsert_mcp_config(path: &Path, exe_path: &Path, dry_run: bool) -> Result<String> {
     let mut root: Value = if path.is_file() {
@@ -88,7 +88,7 @@ pub fn upsert_mcp_config(path: &Path, exe_path: &Path, dry_run: bool) -> Result<
         .ok_or_else(|| anyhow!("'mcpServers' in {} is not a JSON object", path.display()))?;
 
     servers_obj.insert(
-        "buadive".to_string(),
+        "wisperdive".to_string(),
         json!({
             "command": exe_path.to_string_lossy(),
             "args": ["mcp"]
@@ -112,7 +112,7 @@ pub fn run_connect(client_arg: &str, dry_run: bool) -> Result<()> {
         .or_else(|| std::env::var_os("HOME"))
         .map(PathBuf::from)
         .ok_or_else(|| anyhow!("Could not determine home directory (USERPROFILE/HOME unset)"))?;
-    let exe = std::env::current_exe().context("Could not locate buadive.exe")?;
+    let exe = std::env::current_exe().context("Could not locate wisperdive.exe")?;
     let clients = McpClient::from_str_loose(client_arg)?;
 
     for client in clients {
@@ -120,7 +120,7 @@ pub fn run_connect(client_arg: &str, dry_run: bool) -> Result<()> {
         let preview = upsert_mcp_config(&cfg_path, &exe, dry_run)?;
         if dry_run {
             println!(
-                "[dry-run] Would register BUA Dive MCP in {} ({}):\n{}\n",
+                "[dry-run] Would register WisperDive MCP in {} ({}):\n{}\n",
                 client.label(),
                 cfg_path.display(),
                 preview
@@ -142,7 +142,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn upserts_buadive_mcp_preserving_existing_servers_and_stripping_utf8_bom() {
+    fn upserts_wisperdive_mcp_preserving_existing_servers_and_stripping_utf8_bom() {
         let dir = std::env::temp_dir().join(format!("bua-connect-{}", std::process::id()));
         let cfg = McpClient::Cursor.config_path_in(&dir);
         std::fs::create_dir_all(cfg.parent().unwrap()).unwrap();
@@ -153,12 +153,12 @@ mod tests {
         )
         .unwrap();
 
-        let exe = PathBuf::from(r"C:\Program Files\BUA Dive\buadive.exe");
+        let exe = PathBuf::from(r"C:\Program Files\WisperDive\wisperdive.exe");
         // Dry-run leaves disk untouched
         let dry = upsert_mcp_config(&cfg, &exe, true).unwrap();
-        assert!(dry.contains("\"buadive\""));
+        assert!(dry.contains("\"wisperdive\""));
         let disk_before = std::fs::read_to_string(&cfg).unwrap();
-        assert!(!disk_before.contains("\"buadive\""));
+        assert!(!disk_before.contains("\"wisperdive\""));
 
         // Real write updates atomically and preserves `theme` and `other`
         upsert_mcp_config(&cfg, &exe, false).unwrap();
@@ -166,7 +166,7 @@ mod tests {
             serde_json::from_str(&std::fs::read_to_string(&cfg).unwrap()).unwrap();
         assert_eq!(written["theme"], "dark");
         assert_eq!(written["mcpServers"]["other"]["command"], "node");
-        assert_eq!(written["mcpServers"]["buadive"]["args"], json!(["mcp"]));
+        assert_eq!(written["mcpServers"]["wisperdive"]["args"], json!(["mcp"]));
 
         let _ = std::fs::remove_dir_all(dir);
     }
