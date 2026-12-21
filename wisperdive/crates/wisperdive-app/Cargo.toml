@@ -1,23 +1,23 @@
 [package]
-name = "buadive-app"
+name = "wisperdive-app"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 
 [[bin]]
-name = "buadive"
+name = "wisperdive"
 path = "src/main.rs"
 
 [dependencies]
 anyhow.workspace = true
 arboard.workspace = true
 base64.workspace = true
-buadive-agent.workspace = true
-buadive-core.workspace = true
-buadive-cursor.workspace = true
-buadive-providers.workspace = true
-buadive-uia.workspace = true
-buadive-voice.workspace = true
+wisperdive-agent.workspace = true
+wisperdive-core.workspace = true
+wisperdive-cursor.workspace = true
+wisperdive-providers.workspace = true
+wisperdive-uia.workspace = true
+wisperdive-voice.workspace = true
 chrono.workspace = true
 clap.workspace = true
 fontdue.workspace = true
