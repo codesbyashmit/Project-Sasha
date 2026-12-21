@@ -12,11 +12,11 @@ fn main() {
 
 #[cfg(windows)]
 fn windows_resources(logo: &image::RgbaImage, out: &std::path::Path) {
-    let ico = out.join("buadive.ico");
+    let ico = out.join("wisperdive.ico");
     logo.save(&ico).unwrap();
     winresource::WindowsResource::new()
         .set_icon(ico.to_str().unwrap())
-        .set("ProductName", "BUA Dive")
-        .set("FileDescription", "BUA Dive")
+        .set("ProductName", "WisperDive")
+        .set("FileDescription", "WisperDive")
         .compile().unwrap();
 }
