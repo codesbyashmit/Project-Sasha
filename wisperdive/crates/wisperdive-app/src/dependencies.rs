@@ -2,9 +2,9 @@
 #[cfg(unix)]
 use std::{collections::HashMap, path::Path};
 use anyhow::{Context, Result, ensure};
-use buadive_core::ProviderKind;
-use buadive_cursor::AppCatalog;
-use buadive_providers::{
+use wisperdive_core::ProviderKind;
+use wisperdive_cursor::AppCatalog;
+use wisperdive_providers::{
     discovery::{account_env, command_for_provider, login_command_for_provider, signed_in},
     CliVersion, check_version, resolve_executable,
 };
@@ -28,7 +28,7 @@ pub fn package(kind: &ProviderKind) -> Option<&'static str> {
 
 #[cfg(windows)]
 pub fn package(kind: &ProviderKind) -> Option<&'static str> {
-    buadive_providers::discovery::winget_package(command_for_provider(kind))
+    wisperdive_providers::discovery::winget_package(command_for_provider(kind))
 }
 
 fn guide(kind: &ProviderKind) -> Option<&'static str> {
@@ -147,8 +147,8 @@ pub async fn speech_runtime() -> Result<()> {
 
 /// Ensures `llama-server` (`ggml.llamacpp` / Homebrew `llama.cpp`) is installed for local Dive Vision models.
 pub async fn ensure_llama_server() -> Result<()> {
-    if buadive_providers::discover_dive_vision().server_exe.is_some()
-        || buadive_providers::discover_local_reflex().server_exe.is_some()
+    if wisperdive_providers::discover_dive_vision().server_exe.is_some()
+        || wisperdive_providers::discover_local_reflex().server_exe.is_some()
     {
         return Ok(());
     }
@@ -165,14 +165,14 @@ pub async fn ensure_llama_server() -> Result<()> {
         anyhow::bail!("Install llama.cpp (`llama-server`) with your system package manager, then retry.");
     }
     ensure!(
-        buadive_providers::discover_dive_vision().server_exe.is_some()
+        wisperdive_providers::discover_dive_vision().server_exe.is_some()
             || resolve_executable("llama-server").is_some(),
-        "llama.cpp installed. Restart BUA Dive to finish loading it."
+        "llama.cpp installed. Restart WisperDive to finish loading it."
     );
     Ok(())
 }
 
-pub async fn setup(kind: &ProviderKind, installed: bool, id: Option<buadive_core::Uuid>, logout: bool) -> Result<String> {
+pub async fn setup(kind: &ProviderKind, installed: bool, id: Option<wisperdive_core::Uuid>, logout: bool) -> Result<String> {
     ensure!(installed || !logout, "Provider not installed.");
     let command = command_for_provider(kind);
     if !installed {
@@ -180,7 +180,7 @@ pub async fn setup(kind: &ProviderKind, installed: bool, id: Option<buadive_core
             install_package(id).await?;
             ensure!(
                 resolve_executable(command).is_some(),
-                "Installed. Restart BUA Dive to find it."
+                "Installed. Restart WisperDive to find it."
             );
             return Ok(format!(
                 "{} installed. Choose Sign in to connect your account.",
@@ -242,7 +242,7 @@ fn unfinished(kind: &ProviderKind, logout: bool, exit: Option<i32>) -> String {
 async fn account_window(
     path: std::path::PathBuf, args: Vec<&'static str>, env: std::collections::HashMap<String, String>,
 ) -> Result<Option<i32>> {
-    let mut cmd = buadive_providers::discovery::spawn_cli_command(&path, &args);
+    let mut cmd = wisperdive_providers::discovery::spawn_cli_command(&path, &args);
     cmd.current_dir(std::env::temp_dir()).env_clear().envs(env)
         .creation_flags(0x00000010); // CREATE_NEW_CONSOLE
     let mut child = cmd.spawn().context("Could not open the provider window")?;
@@ -255,9 +255,9 @@ async fn account_window(
     path: std::path::PathBuf, args: Vec<&'static str>, env: HashMap<String, String>,
 ) -> Result<Option<i32>> {
     use std::os::unix::fs::{DirBuilderExt, PermissionsExt};
-    let dir = std::env::temp_dir().join(format!("buadive-account-{}", buadive_core::Uuid::new_v4()));
+    let dir = std::env::temp_dir().join(format!("wisperdive-account-{}", wisperdive_core::Uuid::new_v4()));
     std::fs::DirBuilder::new().mode(0o700).create(&dir)?;
-    let (script, status) = (dir.join("BUA Dive account.command"), dir.join("status"));
+    let (script, status) = (dir.join("WisperDive account.command"), dir.join("status"));
     std::fs::write(&script, account_script(&path, &args, &env, &status))?;
     std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o700))?;
     #[cfg(target_os = "linux")]
@@ -384,7 +384,7 @@ fn auth_commands_use_the_vendor_entrypoint() {
 #[test]
 fn outdated_cli_is_never_asked_to_sign_in() {
     use std::os::unix::fs::PermissionsExt;
-    const ROOT: &str = "BUADIVE_OUTDATED_TEST";
+    const ROOT: &str = "WISPERDIVE_OUTDATED_TEST";
     if std::env::var_os(ROOT).is_some() {
         let err = tokio::runtime::Runtime::new().unwrap()
             .block_on(setup(&ProviderKind::Codex, true, None, false)).unwrap_err().to_string();
@@ -392,7 +392,7 @@ fn outdated_cli_is_never_asked_to_sign_in() {
         return;
     }
     // Use a new process so no other tests inherit the fixture PATH.
-    let root = std::env::temp_dir().join(format!("buadive-outdated-{}", buadive_core::Uuid::new_v4()));
+    let root = std::env::temp_dir().join(format!("wisperdive-outdated-{}", wisperdive_core::Uuid::new_v4()));
     std::fs::create_dir(&root).unwrap();
     let (cli, calls) = (root.join("codex"), root.join("calls"));
     std::fs::write(&cli, format!("#!/bin/sh\necho \"$*\" >> '{}'\necho 0.1.2504161551\n", calls.display())).unwrap();
