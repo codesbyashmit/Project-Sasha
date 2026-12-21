@@ -1,6 +1,6 @@
-//! Carries out spoken or typed commands that control BUA Dive itself.
-use buadive_core::{AppCommand, AppConfig, SteeringHub};
-use buadive_voice::VoiceEngine;
+//! Carries out spoken or typed commands that control WisperDive itself.
+use wisperdive_core::{AppCommand, AppConfig, SteeringHub};
+use wisperdive_voice::VoiceEngine;
 use parking_lot::RwLock;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
@@ -73,7 +73,7 @@ fn commands_reach_the_microphone_the_saved_settings_and_the_window() {
     spawn(&rt, &hub, voice.clone(), Arc::clone(&config), Arc::clone(&open));
     voice.start_listening();
 
-    let commands = buadive_core::app_command::parse("Stop listening, hide the notch and open BUA Dive").unwrap();
+    let commands = wisperdive_core::app_command::parse("Stop listening, hide the notch and open WisperDive").unwrap();
     assert!(hub.send_app_commands(&commands));
     for _ in 0..50 {
         if open.load(Ordering::SeqCst) { break; }
