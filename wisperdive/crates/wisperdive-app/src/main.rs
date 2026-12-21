@@ -15,18 +15,18 @@ mod startup;
 mod voice_route;
 
 use anyhow::Result;
-use buadive_agent::{
+use wisperdive_agent::{
     run_dive_arena, run_sandbox_deterministic_tests, run_sandbox_window_process, run_test_case,
     AgentHarness, TestMode, ToolExecutor,
 };
-use buadive_core::{
+use wisperdive_core::{
     AppConfig, NetworkMonitor, ProviderKind, ReasoningEffort, SteerEvent, SteerSignal, SteeringHub,
     TraceStore,
 };
-use buadive_cursor::{AppCatalog, CursorAnimator};
-use buadive_providers::{probe_all_providers, ProviderEngine};
-use buadive_uia::{UiaEngine, UiaEventWatcher};
-use buadive_voice::{TranscribeEngine, VoiceEngine};
+use wisperdive_cursor::{AppCatalog, CursorAnimator};
+use wisperdive_providers::{probe_all_providers, ProviderEngine};
+use wisperdive_uia::{UiaEngine, UiaEventWatcher};
+use wisperdive_voice::{TranscribeEngine, VoiceEngine};
 use clap::{Parser, Subcommand};
 use parking_lot::RwLock;
 use std::path::Path;
@@ -36,9 +36,9 @@ use std::time::Duration;
 
 #[derive(Parser)]
 #[command(
-    name = "buadive",
+    name = "wisperdive",
     version,
-    about = "BUA Dive: Ultra-fast pure-Rust computer-use agent"
+    about = "WisperDive: Ultra-fast pure-Rust computer-use agent"
 )]
 struct Cli {
     #[command(subcommand)]
@@ -166,7 +166,7 @@ enum Commands {
         #[arg(long, num_args = 0..=1, default_missing_value = "127.0.0.1:8787")]
         http: Option<String>,
     },
-    /// Register BUA Dive MCP server in Claude Code, Codex, Antigravity, Cursor, or OpenCode
+    /// Register WisperDive MCP server in Claude Code, Codex, Antigravity, Cursor, or OpenCode
     Connect {
         /// Target client: claude, codex, antigravity, cursor, opencode, or all
         #[arg(default_value = "all")]
@@ -181,7 +181,7 @@ enum Commands {
         #[arg(long)]
         out: String,
     },
-    /// Sign a built Windows installer offline with your Ed25519 key to produce `BUA-Dive-Setup.exe.sig`
+    /// Sign a built Windows installer offline with your Ed25519 key to produce `WisperDive-Setup.exe.sig`
     SignRelease {
         /// Path to the offline PKCS#8 Ed25519 private key file
         #[arg(long)]
@@ -189,7 +189,7 @@ enum Commands {
         /// Exact GitHub release tag (e.g. `v3.0.0`)
         #[arg(long)]
         tag: String,
-        /// Path to the built installer (`target/release/BUA-Dive-Setup.exe`)
+        /// Path to the built installer (`target/release/WisperDive-Setup.exe`)
         #[arg(long)]
         file: String,
         /// Optional output path for the `.sig` file (defaults to `<file>.sig`)
@@ -198,7 +198,7 @@ enum Commands {
     },
     /// Render the Rune UI headlessly to a PNG screenshot for visual inspection
     Snap {
-        #[arg(long, default_value = "buadive-ui.png")]
+        #[arg(long, default_value = "wisperdive-ui.png")]
         out: String,
         #[arg(long, default_value = "timeline")]
         tab: String,
@@ -281,7 +281,7 @@ fn main() -> Result<()> {
             rt.block_on(run_test_onejev(goal, install, vision))
         }
         Commands::TestMic { ms } => {
-            println!("{}", buadive_voice::probe_microphone(ms)?);
+            println!("{}", wisperdive_voice::probe_microphone(ms)?);
             Ok(())
         }
         Commands::TestSuite {
@@ -347,7 +347,7 @@ fn main() -> Result<()> {
             }
             Ok(())
         }),
-        Commands::UiaHelper => rt.block_on(buadive_uia::run_uia_helper_stdio()),
+        Commands::UiaHelper => rt.block_on(wisperdive_uia::run_uia_helper_stdio()),
         Commands::SandboxWindow { state_file } => run_sandbox_window_process(Path::new(&state_file)),
         Commands::Mcp { http } => match http {
             Some(addr) => rt.block_on(mcp::run_http_server(&addr)),
@@ -358,7 +358,7 @@ fn main() -> Result<()> {
             let pub_hex = updates::generate_signing_keypair(Path::new(&out))?;
             println!("Saved offline Ed25519 private key to {out}");
             println!("Keep that private key OFF GitHub. Embed this public key in builds:");
-            println!("BUADIVE_RELEASE_PUBKEY={pub_hex}");
+            println!("WISPERDIVE_RELEASE_PUBKEY={pub_hex}");
             Ok(())
         }
         Commands::SignRelease { key, tag, file, out } => {
@@ -373,7 +373,7 @@ fn main() -> Result<()> {
         }
         Commands::Snap { out, tab } => {
             if tab == "notch" { return notch::preview(&out); }
-            if tab == "annotations" { return buadive_cursor::annotate::preview(&out); }
+            if tab == "annotations" { return wisperdive_cursor::annotate::preview(&out); }
             let t = match tab.to_ascii_lowercase().as_str() {
                 "models" => companion::ActiveTab::Models,
                 "tests" => companion::ActiveTab::Tests,
@@ -398,8 +398,8 @@ fn run_desktop_task(
     task: impl Future<Output = Result<()>> + Send + 'static,
 ) -> Result<()> {
     use objc2_core_foundation::CFRunLoop;
-    anyhow::ensure!(buadive_uia::ax::request_access(), "{}", buadive_uia::ax::ACCESS_HELP);
-    if !buadive_cursor::screenshot::request_screen_recording() {
+    anyhow::ensure!(wisperdive_uia::ax::request_access(), "{}", wisperdive_uia::ax::ACCESS_HELP);
+    if !wisperdive_cursor::screenshot::request_screen_recording() {
         tracing::warn!("Screen Recording is off, so screenshots will fail. Enable it in System Settings > Privacy & Security.");
     }
     let mtm = objc2::MainThreadMarker::new().expect("called from main");
@@ -408,7 +408,7 @@ fn run_desktop_task(
     let task = rt.spawn(task);
     let waiter = rt.spawn(async move {
         let result = task.await;
-        buadive_cursor::panel::on_main(|_| {
+        wisperdive_cursor::panel::on_main(|_| {
             if let Some(main) = CFRunLoop::main() { main.stop(); }
         });
         result
@@ -425,8 +425,8 @@ fn run_gui(rt: tokio::runtime::Runtime, start_in_background: bool) -> Result<()>
     // Both calls show the system prompt once. The timeline reports a missing permission.
     #[cfg(target_os = "macos")]
     {
-        buadive_uia::ax::request_access();
-        buadive_cursor::screenshot::request_screen_recording();
+        wisperdive_uia::ax::request_access();
+        wisperdive_cursor::screenshot::request_screen_recording();
     }
     let cfg = Arc::new(RwLock::new(AppConfig::load()));
     let hub = SteeringHub::new();
@@ -450,8 +450,8 @@ fn run_gui(rt: tokio::runtime::Runtime, start_in_background: bool) -> Result<()>
     let voice_hub = hub.clone();
     #[cfg(target_os = "linux")]
     let voice_hub = voice_hub
-        .with_short_pause(buadive_agent::controller::short_navigation_request)
-        .with_early_navigation(buadive_agent::controller::early_navigation_request);
+        .with_short_pause(wisperdive_agent::controller::short_navigation_request)
+        .with_early_navigation(wisperdive_agent::controller::early_navigation_request);
     let voice = VoiceEngine::start(cfg.read().voice.clone(), voice_hub);
     let confirm_cfg = Arc::clone(&cfg);
     let confirm_voice = voice.clone();
@@ -500,7 +500,7 @@ fn run_gui(rt: tokio::runtime::Runtime, start_in_background: bool) -> Result<()>
     // Pre-warm active ACP provider + standby configured session in background for 0ms first-turn setup!
     let warm_cfg = cfg.read().clone();
     let reflex_warm = harness.local_reflex.clone();
-    if warm_cfg.local_reflex_enabled && buadive_providers::discover_local_reflex().is_ready() {
+    if warm_cfg.local_reflex_enabled && wisperdive_providers::discover_local_reflex().is_ready() {
         rt.spawn(async move {
             if let Err(e) = reflex_warm.warm_up().await {
                 tracing::debug!("Local Reflex background warm-up skipped: {e:#}");
@@ -513,7 +513,7 @@ fn run_gui(rt: tokio::runtime::Runtime, start_in_background: bool) -> Result<()>
         .for_account(warm_cfg.account_id(&warm_cfg.provider))
         .with_cli_isolation(warm_cfg.cli_isolation_enabled());
     rt.spawn(async move {
-        let prompt = buadive_agent::harness::standby_system_prompt(&warm_cfg);
+        let prompt = wisperdive_agent::harness::standby_system_prompt(&warm_cfg);
         if let Err(e) = providers_warm
             .warm_up_session(
                 warm_cfg.provider.clone(),
@@ -570,7 +570,7 @@ fn run_gui(rt: tokio::runtime::Runtime, start_in_background: bool) -> Result<()>
             loop {
                 match stops.recv().await {
                     Ok(ev) if ev.signal == SteerSignal::Stop && stop_hub.is_cancelled() => {
-                        let _ = buadive_cursor::emergency_release_all_inputs();
+                        let _ = wisperdive_cursor::emergency_release_all_inputs();
                     }
                     Err(tokio::sync::broadcast::error::RecvError::Closed) => break,
                     _ => {}
@@ -583,7 +583,7 @@ fn run_gui(rt: tokio::runtime::Runtime, start_in_background: bool) -> Result<()>
     let new_session_signal = Arc::new(AtomicBool::new(false));
     let new_session_bg = Arc::clone(&new_session_signal);
     rt.spawn(async move {
-        let mut active_session: Option<buadive_agent::AgentRunOutcome> = None;
+        let mut active_session: Option<wisperdive_agent::AgentRunOutcome> = None;
         loop {
             let ev = match events.recv().await {
                 #[cfg(target_os = "linux")]
@@ -607,7 +607,7 @@ fn run_gui(rt: tokio::runtime::Runtime, start_in_background: bool) -> Result<()>
             #[cfg(target_os = "linux")]
             {
                 let enabled = settings.read().jev_voice_filter;
-                if voice_route::skip(&ev, &runner.hub, enabled, buadive_providers::jev::is_aside(&ev.text)).await {
+                if voice_route::skip(&ev, &runner.hub, enabled, wisperdive_providers::jev::is_aside(&ev.text)).await {
                     continue;
                 }
             }
@@ -665,7 +665,7 @@ fn run_gui(rt: tokio::runtime::Runtime, start_in_background: bool) -> Result<()>
     let _ = rt.block_on(async {
         tokio::time::timeout(Duration::from_secs(3), async {
             harness_shutdown.shutdown_local_reflex().await;
-            buadive_providers::jev::shutdown_local().await;
+            wisperdive_providers::jev::shutdown_local().await;
             providers.shutdown_all().await;
         })
         .await
@@ -686,7 +686,7 @@ fn enable_codex_fast(cfg: &mut AppConfig) -> Result<()> {
 }
 
 async fn run_test_onejev(goal: String, do_install: bool, vision: bool) -> Result<()> {
-    let mut status = buadive_providers::discover_onejev();
+    let mut status = wisperdive_providers::discover_onejev();
     println!("OneJev-0.8B status: {}", status.summary());
     if do_install && !status.is_installed() {
         println!(
@@ -700,7 +700,7 @@ async fn run_test_onejev(goal: String, do_install: bool, vision: bool) -> Result
         })
         .await?;
         println!("Installed OneJev-0.8B into {}", dir.display());
-        status = buadive_providers::discover_onejev();
+        status = wisperdive_providers::discover_onejev();
     }
     anyhow::ensure!(
         status.is_ready(),
@@ -708,24 +708,24 @@ async fn run_test_onejev(goal: String, do_install: bool, vision: bool) -> Result
         status.summary()
     );
     let t0 = std::time::Instant::now();
-    let aside = buadive_providers::jev::is_aside(&goal).await;
+    let aside = wisperdive_providers::jev::is_aside(&goal).await;
     println!(
         "[Text Aside]  {} ms | \"{goal}\" -> is_aside={aside}",
         t0.elapsed().as_millis()
     );
     let t1 = std::time::Instant::now();
-    let nav = buadive_providers::jev::navigation(&goal).await;
+    let nav = wisperdive_providers::jev::navigation(&goal).await;
     println!(
         "[Text Nav]    {} ms | \"{goal}\" -> nav={nav:?}",
         t1.elapsed().as_millis()
     );
     if vision {
-        let shot = buadive_cursor::screenshot::capture_screenshot(
-            buadive_cursor::screenshot::ScreenResolution::P360,
-            buadive_cursor::screenshot::ScreenshotScope::Window,
+        let shot = wisperdive_cursor::screenshot::capture_screenshot(
+            wisperdive_cursor::screenshot::ScreenResolution::P360,
+            wisperdive_cursor::screenshot::ScreenshotScope::Window,
             &[],
         )?;
-        let res = buadive_providers::onejev::shared_onejev()
+        let res = wisperdive_providers::onejev::shared_onejev()
             .verify_visual_outcome(&goal, "captured live window", &shot.base64_data)
             .await?;
         println!(
@@ -733,12 +733,12 @@ async fn run_test_onejev(goal: String, do_install: bool, vision: bool) -> Result
             res.elapsed_ms, res.done_prob, res.loading_prob, res.blocker, res.blocker_confidence
         );
     }
-    buadive_providers::jev::shutdown_local().await;
+    wisperdive_providers::jev::shutdown_local().await;
     Ok(())
 }
 
 async fn run_test_reflex(goal: String, partial: bool) -> Result<()> {
-    let status = buadive_providers::discover_local_reflex();
+    let status = wisperdive_providers::discover_local_reflex();
     println!("Local Reflex status: {}", status.summary());
     anyhow::ensure!(
         status.is_ready(),
@@ -748,7 +748,7 @@ async fn run_test_reflex(goal: String, partial: bool) -> Result<()> {
     let uia = UiaEngine::start()?;
     let snap = uia.snapshot_foreground(60).await?;
     let dom = snap.to_compact_prompt(40);
-    let client = buadive_providers::LocalReflexClient::new();
+    let client = wisperdive_providers::LocalReflexClient::new();
     // Warm call #1 (loads model + populates system KV cache)
     let r1 = client.infer(&goal, !partial, &[], &dom).await?;
     println!("[Cold/Load]  {} ms | {} -> {:?}", r1.elapsed_ms, r1.raw_ril, r1.decision);
@@ -852,7 +852,7 @@ async fn run_cli_task(
     };
 
     println!(
-        "=== BUA Dive Run ===\nProvider: {} | Model: {} ({})\nGoal: {}\n",
+        "=== WisperDive Run ===\nProvider: {} | Model: {} ({})\nGoal: {}\n",
         cfg.provider.display_name(),
         cfg.model,
         cfg.reasoning_effort.label(),
@@ -945,8 +945,8 @@ fn run_test_stt(wav_path: Option<String>, model_override: Option<String>) -> Res
             samples_16k.len(),
             samples_16k.len() as f32 / 16000.0
         );
-        let mut steerer = buadive_voice::IncrementalWordSteerer::new(cfg.voice.steer_word_stride);
-        let mut vad = buadive_voice::VadEngine::load_or_fallback(
+        let mut steerer = wisperdive_voice::IncrementalWordSteerer::new(cfg.voice.steer_word_stride);
+        let mut vad = wisperdive_voice::VadEngine::load_or_fallback(
             Path::new(&cfg.voice.vad_model_path),
             cfg.voice.vad_silence_ms,
             32,
@@ -985,7 +985,7 @@ fn run_test_stt(wav_path: Option<String>, model_override: Option<String>) -> Res
             if !text.is_empty() && text != last {
                 let audio_ms = (idx + 1) * 32;
                 println!("  [@{:>4}ms audio] partial: \"{}\"", audio_ms, text);
-                while let buadive_voice::SteerDecision::EmitPartial {
+                while let wisperdive_voice::SteerDecision::EmitPartial {
                     full,
                     delta,
                     word_count,
@@ -1075,7 +1075,7 @@ fn load_pcm16_wav_resampled(path: &str) -> Result<(Vec<f32>, u32, usize)> {
         .chunks_exact(2)
         .map(|b| i16::from_le_bytes([b[0], b[1]]) as f32 / 32768.0)
         .collect();
-    let mut resampler = buadive_voice::Resampler16k::new(sample_rate, channels);
+    let mut resampler = wisperdive_voice::Resampler16k::new(sample_rate, channels);
     let callback_elems = ((sample_rate as usize / 100) * channels).max(channels);
     let mut out = Vec::new();
     for chunk in floats.chunks(callback_elems) {
@@ -1123,7 +1123,7 @@ async fn run_test_suite(
                 &harness,
                 &cfg,
                 "Sandbox Agent End-to-End",
-                "In the BUADive Sandbox Target window, type 'BUADive' into the edit box, click Submit Query, toggle Enable Turbo, and click Increment Counter, then call done.",
+                "In the WisperDive Sandbox Target window, type 'WisperDive' into the edit box, click Submit Query, toggle Enable Turbo, and click Increment Counter, then call done.",
                 TestMode::Sandbox,
             )
             .await,
@@ -1142,7 +1142,7 @@ async fn run_test_suite(
         );
     }
 
-    println!("\n=== BUA Dive Test Suite Report ({}) ===", cfg.model);
+    println!("\n=== WisperDive Test Suite Report ({}) ===", cfg.model);
     let mut all_ok = true;
     for r in &results {
         if !r.passed {
