@@ -1,17 +1,17 @@
 mod accounts;
 mod layout;
-use buadive_agent::{
+use wisperdive_agent::{
     run_sandbox_deterministic_tests, run_test_case, AgentHarness, LiveStatus, TestCaseResult,
     TestMode,
 };
-use buadive_core::{
+use wisperdive_core::{
     AppConfig, NotchMode, ProviderKind, ReasoningEffort, RunTrace, SpeechModel,
     SteerEvent, SteeringHub, TraceEventKind,
 };
-use buadive_providers::{
+use wisperdive_providers::{
     discovery::fallback_models, probe_all_providers, test_byok_connection, ModelInfo, ProviderStatus,
 };
-use buadive_voice::{
+use wisperdive_voice::{
     list_input_devices, IncrementalWordSteerer, SteerDecision, VoiceEngine, VoiceUiState,
 };
 #[cfg(target_os = "linux")]
@@ -62,17 +62,17 @@ static ICON_BOLT: Icon = Icon {
 };
 #[allow(dead_code)]
 static ICON_TESTS: Icon = Icon {
-    name: "buadive-tests",
+    name: "wisperdive-tests",
     view: 16.0,
     body: r#"<path d="M5.5 3H10.5M6.5 3V6.5L3.4 11.6C2.9 12.4 3.5 13.4 4.4 13.4H11.6C12.5 13.4 13.1 12.4 12.6 11.6L9.5 6.5V3" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" fill="none"/>"#,
 };
 static ICON_MIC: Icon = Icon {
-    name: "buadive-mic",
+    name: "wisperdive-mic",
     view: 16.0,
     body: r#"<rect x="6" y="2.2" width="4" height="6.8" rx="2" stroke="currentColor" stroke-width="1.3" fill="none"/><path d="M3.8 7.6A4.2 4.2 0 0 0 12.2 7.6M8 11.8V14M5.8 14H10.2" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" fill="none"/>"#,
 };
 static ICON_COPY: Icon = Icon {
-    name: "buadive-copy",
+    name: "wisperdive-copy",
     view: 16.0,
     body: r#"<rect x="5.5" y="5.5" width="7.5" height="7.5" rx="1.5" stroke="currentColor" stroke-width="1.25" fill="none"/><path d="M3.5 10.5H3A1.2 1.2 0 0 1 1.8 9.3V3A1.2 1.2 0 0 1 3 1.8H9.3A1.2 1.2 0 0 1 10.5 3V3.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" fill="none"/>"#,
 };
@@ -82,22 +82,22 @@ static ICON_RUN: Icon = Icon {
     body: r#"<path d="M8 13.5V2.5M2.75 7.75 8 2.5l5.25 5.25" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>"#,
 };
 static ICON_STOP: Icon = Icon {
-    name: "buadive-stop",
+    name: "wisperdive-stop",
     view: 16.0,
     body: r#"<rect x="4" y="4" width="8" height="8" rx="1.6" fill="currentColor"/>"#,
 };
 static ICON_WIN_MIN: Icon = Icon {
-    name: "buadive-win-min",
+    name: "wisperdive-win-min",
     view: 16.0,
     body: r#"<path d="M3.5 8.5H12.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"/>"#,
 };
 static ICON_WIN_MAX: Icon = Icon {
-    name: "buadive-win-max",
+    name: "wisperdive-win-max",
     view: 16.0,
     body: r#"<rect x="4" y="4" width="8" height="8" rx="1.2" stroke="currentColor" stroke-width="1.2" fill="none"/>"#,
 };
 static ICON_WIN_CLOSE: Icon = Icon {
-    name: "buadive-win-close",
+    name: "wisperdive-win-close",
     view: 16.0,
     body: r#"<path d="M4.2 4.2L11.8 11.8M11.8 4.2L4.2 11.8" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>"#,
 };
@@ -111,12 +111,12 @@ const APP_SHORT_VERSION: &str = concat!(
 );
 
 static ICON_FEEDBACK: Icon = Icon {
-    name: "buadive-feedback",
+    name: "wisperdive-feedback",
     view: 16.0,
     body: r#"<path d="M2.5 3.2h11a1 1 0 0 1 1 1v7.1a1 1 0 0 1-1 1H6.2l-3.2 2.2v-2.2h-.5a1 1 0 0 1-1-1V4.2a1 1 0 0 1 1-1Z" stroke="currentColor" stroke-width="1.25" stroke-linejoin="round" fill="none"/><path d="M5.2 6.8h5.6M5.2 9.4h3.6" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>"#,
 };
 static ICON_EXTERNAL: Icon = Icon {
-    name: "buadive-external",
+    name: "wisperdive-external",
     view: 16.0,
     body: r#"<path d="M9.5 3h3.5v3.5M13 3l-5.5 5.5M6.5 4.2H4a1.2 1.2 0 0 0-1.2 1.2V12A1.2 1.2 0 0 0 4 13.2h6.6a1.2 1.2 0 0 0 1.2-1.2V9.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" fill="none"/>"#,
 };
@@ -298,7 +298,7 @@ impl CompanionState {
             speech_model: SpeechModel::from_path(&cfg.voice.stt_model_path),
             speech_installed: SpeechModel::from_path(&cfg.voice.stt_model_path).installed_path().is_some(),
             live_word_steer: true,
-            text_session: buadive_voice::next_session(),
+            text_session: wisperdive_voice::next_session(),
             text_steerer: IncrementalWordSteerer::new(stride),
             details: false,
             settings_page: 0,
@@ -352,7 +352,7 @@ impl CompanionState {
             "low",
         );
         demo_run.events.push(
-            buadive_core::TraceEvent::new(
+            wisperdive_core::TraceEvent::new(
                 0,
                 TraceEventKind::DomSnapshot,
                 "Initial UIA DOM (42 nodes)",
@@ -360,14 +360,14 @@ impl CompanionState {
             )
             .with_duration(64),
         );
-        demo_run.events.push(buadive_core::TraceEvent::new(
+        demo_run.events.push(wisperdive_core::TraceEvent::new(
             1,
             TraceEventKind::WordSteer,
             "Live 3-Word Steer (6 words)",
             "Full: \"open youtube and go to mrbeast\" | New: \"go to mrbeast\"",
         ));
         demo_run.events.push(
-            buadive_core::TraceEvent::new(
+            wisperdive_core::TraceEvent::new(
                 1,
                 TraceEventKind::ModelThought,
                 "Plan Thought",
@@ -376,14 +376,14 @@ impl CompanionState {
             .with_duration(1820),
         );
         demo_run.events.push(
-            buadive_core::TraceEvent::new(1, TraceEventKind::ToolCall, "Tool: open_url", "")
+            wisperdive_core::TraceEvent::new(1, TraceEventKind::ToolCall, "Tool: open_url", "")
                 .with_tool(
                     "open_url",
                     serde_json::json!({ "url": "https://www.youtube.com/@MrBeast/videos" }),
                 ),
         );
         demo_run.events.push(
-            buadive_core::TraceEvent::new(
+            wisperdive_core::TraceEvent::new(
                 1,
                 TraceEventKind::ToolResult,
                 "Opening youtube.com/@MrBeast (485ms)",
@@ -392,7 +392,7 @@ impl CompanionState {
             .with_duration(485),
         );
         demo_run.events.push(
-            buadive_core::TraceEvent::new(
+            wisperdive_core::TraceEvent::new(
                 2,
                 TraceEventKind::DomChangeSteer,
                 "Live UIA DOM Change",
@@ -401,7 +401,7 @@ impl CompanionState {
             .with_duration(88),
         );
         demo_run.events.push(
-            buadive_core::TraceEvent::new(
+            wisperdive_core::TraceEvent::new(
                 2,
                 TraceEventKind::RunCompleted,
                 "Done",
@@ -443,7 +443,7 @@ impl CompanionState {
             speech_model: SpeechModel::Cohere2Nano,
             speech_installed: true,
             live_word_steer: true,
-            text_session: buadive_voice::next_session(),
+            text_session: wisperdive_voice::next_session(),
             text_steerer: IncrementalWordSteerer::new(3),
             details: false,
             settings_page: 0,
@@ -659,7 +659,7 @@ impl CompanionState {
     fn handle_goal_changed(&mut self) {
         if self.goal_edit.text.trim().is_empty() {
             self.text_steerer.reset();
-            self.text_session = buadive_voice::next_session();
+            self.text_session = wisperdive_voice::next_session();
             return;
         }
         if !self.live_word_steer { return; }
@@ -675,7 +675,7 @@ impl CompanionState {
     fn submit_goal(&mut self) {
         let raw = self.goal_edit.text.trim();
         if raw.is_empty() { return; }
-        if let Some(commands) = buadive_core::app_command::parse(raw).filter(|_| !self.text_steerer.has_started()) {
+        if let Some(commands) = wisperdive_core::app_command::parse(raw).filter(|_| !self.text_steerer.has_started()) {
             if let Some(deps) = &self.deps {
                 deps.hub.send_app_commands(&commands);
             }
@@ -688,7 +688,7 @@ impl CompanionState {
             }
         }
         self.tab = ActiveTab::Timeline;
-        self.text_session = buadive_voice::next_session();
+        self.text_session = wisperdive_voice::next_session();
         self.goal_edit = TextEdit::new("");
     }
 
@@ -859,7 +859,7 @@ impl CompanionState {
         self.reset_session();
         if next {
             let missing_mb = crate::install::ultra_fast_missing_mb();
-            let runtime_missing = buadive_providers::discover_dive_vision().server_exe.is_none();
+            let runtime_missing = wisperdive_providers::discover_dive_vision().server_exe.is_none();
             if missing_mb > 0 || runtime_missing {
                 self.tab = ActiveTab::Models;
                 self.settings_page = 0;
@@ -1050,7 +1050,7 @@ impl CompanionState {
         let kind = self.cfg_snapshot.provider.clone();
         let model = self.cfg_snapshot.model.clone();
         let effort = self.cfg_snapshot.reasoning_effort;
-        let prompt = buadive_agent::harness::standby_system_prompt(&self.cfg_snapshot);
+        let prompt = wisperdive_agent::harness::standby_system_prompt(&self.cfg_snapshot);
         deps.runtime.spawn(async move {
             let _ = providers
                 .warm_up_session(kind, &model, effort, &prompt)
@@ -1095,7 +1095,7 @@ impl CompanionState {
 
     fn stop_active(&mut self) {
         if let Some(ref deps) = self.deps {
-            let _ = buadive_cursor::emergency_release_all_inputs();
+            let _ = wisperdive_cursor::emergency_release_all_inputs();
             deps.harness.lens.clear();
             deps.hub.request_cancel();
             deps.voice.stop_listening();
@@ -1106,7 +1106,7 @@ impl CompanionState {
     }
 
     fn clear_memory(&mut self) {
-        let store = buadive_core::MemoryStore::new_default();
+        let store = wisperdive_core::MemoryStore::new_default();
         match store.clear_all() {
             Ok(_) => {
                 if let Some(ref deps) = self.deps {
@@ -1142,14 +1142,14 @@ impl CompanionState {
             let snap = deps.harness.refresh_network_status(&cfg, true).await;
             crate::notch::wake();
             let summary = match &snap.status {
-                buadive_core::NetworkStatus::Healthy { rtt_ms } => format!("Online · {} ms", rtt_ms),
-                buadive_core::NetworkStatus::Degraded { rtt_ms, loss_pct, .. } => {
+                wisperdive_core::NetworkStatus::Healthy { rtt_ms } => format!("Online · {} ms", rtt_ms),
+                wisperdive_core::NetworkStatus::Degraded { rtt_ms, loss_pct, .. } => {
                     format!("Slow network · {} ms ({}% loss)", rtt_ms, loss_pct)
                 }
-                buadive_core::NetworkStatus::Offline { .. } => {
+                wisperdive_core::NetworkStatus::Offline { .. } => {
                     "Offline · no internet reachability".into()
                 }
-                buadive_core::NetworkStatus::Unknown => "Not checked".into(),
+                wisperdive_core::NetworkStatus::Unknown => "Not checked".into(),
             };
             let toast = snap.user_prompt().unwrap_or_else(|| format!("Internet healthy ({})", summary));
             handle.update(move |s, _| {
@@ -1258,7 +1258,7 @@ impl CompanionState {
         for (kind, known) in self.providers.iter().filter_map(|p| Some((p.kind.clone(), p.outdated.clone()?))) {
             let handle = handle.clone();
             deps.runtime.spawn(async move {
-                let fresh = buadive_providers::discover_provider(kind, false, Some(known)).await;
+                let fresh = wisperdive_providers::discover_provider(kind, false, Some(known)).await;
                 handle.update(move |s, _| {
                     if version != s.discovery_version || s.connecting.is_some() { return; }
                     s.apply_recheck(fresh);
@@ -1402,7 +1402,7 @@ fn welcome(s: &CompanionState, page: usize, k: &Kit, window: (f32, f32)) -> El {
             let fade = ((t - 0.84) / 0.52).clamp(0., 1.);
             center = center.child(crate::art::light(content_width.min(600.), light))
                 .child(crate::art::signature(write))
-                .child(text("BUA Dive").font(inter_style(if small { 42. } else { 54. }, 610.).lh(62.)).color(text_primary()).opacity(fade))
+                .child(text("WisperDive").font(inter_style(if small { 42. } else { 54. }, 610.).lh(62.)).color(text_primary()).opacity(fade))
                 .child(note("Speak or type a task. You can step in at any time.").opacity(fade))
                 .child(el().h(16.))
                 .child(next("Get started", "intro-go", 1));
@@ -1445,7 +1445,7 @@ fn welcome(s: &CompanionState, page: usize, k: &Kit, window: (f32, f32)) -> El {
                 .child(row().w_full().flex_wrap().gap(12.).center()
                     .child(Button::new("Choose model").variant(ButtonVariant::Neutral).control_size(ControlSize::Large)
                         .on_press(|s: &mut CompanionState| s.finish_setup(true)).build(k).key("choose-model"))
-                    .child(Button::new("Open BUA Dive").variant(ButtonVariant::Contrast).control_size(ControlSize::Large)
+                    .child(Button::new("Open WisperDive").variant(ButtonVariant::Contrast).control_size(ControlSize::Large)
                         .on_press(|s: &mut CompanionState| s.finish_setup(false)).build(k).key("finish")));
         }
     }
@@ -1749,7 +1749,7 @@ fn build_sidebar(s: &CompanionState, k: &Kit, blurred: bool) -> El {
     let brand = row().key("sidebar-brand").w_full().h(72.).px(20.).gap(9.)
         .window_drag().items_center()
         .child(crate::art::sidebar_mark(34.))
-        .child(text("BUA Dive").font(inter_style(18., 620.).lh(24.)).color(text_primary()))
+        .child(text("WisperDive").font(inter_style(18., 620.).lh(24.)).color(text_primary()))
         .child(pill_badge(APP_SHORT_VERSION, text_muted()));
 
     let model = row().key("sidebar-model").w_full().h(56.).px(11.).gap(8.)
@@ -1866,11 +1866,11 @@ fn build_sidebar(s: &CompanionState, k: &Kit, blurred: bool) -> El {
     let feedback_button = row().key("sidebar-feedback").w_full()
         .h(36.).px(10.).gap(9.).radius(9.).items_center().hover(bg_hover())
         .role("button").label("Feedback / Complaints")
-        .help("Open the BUA Dive feedback & complaints form in your default browser.")
+        .help("Open the WisperDive feedback & complaints form in your default browser.")
         .on_press(|s: &mut CompanionState| {
             s.menu_open = false;
             if s.deps.is_some() {
-                if let Err(err) = buadive_cursor::AppCatalog::open_url(FEEDBACK_FORM_URL) {
+                if let Err(err) = wisperdive_cursor::AppCatalog::open_url(FEEDBACK_FORM_URL) {
                     s.toast = Some(format!("Couldn't open feedback form: {err}"));
                 } else {
                     s.toast = Some("Opened Feedback / Complaints form in your browser.".into());
@@ -2005,7 +2005,7 @@ fn composer(s: &CompanionState, k: &Kit, stack: bool) -> El {
     let message = if s.live_status.running {
         let status = &s.live_status.status_text;
         let startup = ProviderKind::all_byos().iter()
-            .filter_map(buadive_providers::ProviderEngine::cli_startup_label)
+            .filter_map(wisperdive_providers::ProviderEngine::cli_startup_label)
             .any(|label| label == status.as_str());
         (!startup).then_some(status)
     }
@@ -2458,11 +2458,11 @@ fn build_models_pane(s: &CompanionState, k: &Kit, stack: bool) -> El {
                 section_card("App updates", col().w_full().gap(16.)
                     .child(row().w_full().items_center().gap(12.)
                         .child(crate::art::sidebar_mark(30.))
-                        .child(text("BUA Dive").font(inter_style(16., 560.)).color(text_primary()))
+                        .child(text("WisperDive").font(inter_style(16., 560.)).color(text_primary()))
                         .child(pill_badge(concat!("Version ", env!("CARGO_PKG_VERSION")), text_muted())))
                     .child(field_label(if s.checking { "Checking GitHub…" } else { &s.update_status }))
                     .child(field_label(if ready && busy { "Finish your task and turn off the microphone to restart." }
-                        else { "BUA Dive checks every six hours and installs updates when you quit." }))
+                        else { "WisperDive checks every six hours and installs updates when you quit." }))
                     .child(row().child(Button::new(if ready { "Install and restart" } else { "Check now" })
                         .disabled(s.checking || (ready && busy)).variant(ButtonVariant::Contrast)
                         .on_press(|s: &mut CompanionState| if crate::updates::ready() {s.restart_for_update()} else {s.check_updates()})
@@ -2586,8 +2586,8 @@ fn model_settings(s: &CompanionState, k: &Kit, stack: bool, overlays: &mut Vec<E
             s.prewarm_selected_provider();
         }).build(k, overlays);
 
-    let reflex_status = buadive_providers::discover_local_reflex();
-    let onejev_status = buadive_providers::discover_onejev();
+    let reflex_status = wisperdive_providers::discover_local_reflex();
+    let onejev_status = wisperdive_providers::discover_onejev();
     let speed = ultra_fast_card(s, k, stack, &reflex_status, &onejev_status);
 
     let (execution, local_models) = {
@@ -2953,8 +2953,8 @@ fn ultra_fast_card(
     s: &CompanionState,
     k: &Kit,
     stack: bool,
-    reflex_status: &buadive_providers::LocalReflexStatus,
-    onejev_status: &buadive_providers::OneJevStatus,
+    reflex_status: &wisperdive_providers::LocalReflexStatus,
+    onejev_status: &wisperdive_providers::OneJevStatus,
 ) -> El {
     let active = s.cfg_snapshot.ultra_fast_mode;
     let runtime_ready = reflex_status.server_exe.is_some() && onejev_status.server_exe.is_some();
@@ -3107,7 +3107,7 @@ fn voice_settings(s: &CompanionState, k: &Kit, stack: bool, overlays: &mut Vec<E
                             .control_size(ControlSize::Small)
                             .on_press(|_: &mut CompanionState| {
                                 #[cfg(target_os = "macos")]
-                                buadive_voice::show_microphone_modes();
+                                wisperdive_voice::show_microphone_modes();
                             })
                             .build(k)
                             .key("btn-mic-modes"),
@@ -3234,8 +3234,8 @@ fn voice_settings(s: &CompanionState, k: &Kit, stack: bool, overlays: &mut Vec<E
     let voice_card = voice_card.child(toggle_row(
         "Filter side conversations with Jev",
         &format!(
-            "When the intended listener is unclear, BUA Dive sends the final transcript to TypeSafe. Usage charges may apply. {}",
-            if s.deps.is_some() && buadive_providers::jev::is_configured() {
+            "When the intended listener is unclear, WisperDive sends the final transcript to TypeSafe. Usage charges may apply. {}",
+            if s.deps.is_some() && wisperdive_providers::jev::is_configured() {
                 "Manage the key under Providers."
             } else {
                 "Unavailable until you add a key under Providers or set TYPESAFE_API_KEY."
@@ -3660,7 +3660,7 @@ fn build_tests_pane(s: &CompanionState, k: &Kit) -> El {
                 .on_press(|s: &mut CompanionState| {
                     s.run_single_test(
                         "Sandbox End-to-End (LLM)",
-                        "In the BUADive Sandbox Target window, type 'Hello Rune' into the text box, click Submit Query, toggle Enable Turbo, and click Increment Counter, then call done.".into(),
+                        "In the WisperDive Sandbox Target window, type 'Hello Rune' into the text box, click Submit Query, toggle Enable Turbo, and click Increment Counter, then call done.".into(),
                         TestMode::Sandbox,
                     );
                 })
@@ -4133,8 +4133,8 @@ fn handle_close_request(s: &mut CompanionState, _tx: &mut Tx) -> CloseResponse {
     }
 }
 
-/// Applies the executable's embedded BUA PNG icon (`buadive.ico` resource #1) to our Win32 window
-/// so the Windows taskbar and Alt-Tab switcher show the crisp BUA Dive logo instead of a generic exe icon.
+/// Applies the executable's embedded BUA PNG icon (`wisperdive.ico` resource #1) to our Win32 window
+/// so the Windows taskbar and Alt-Tab switcher show the crisp WisperDive logo instead of a generic exe icon.
 #[cfg(windows)]
 fn apply_window_icon_from_exe() {
     use windows::core::{w, PCWSTR};
@@ -4145,7 +4145,7 @@ fn apply_window_icon_from_exe() {
         WM_SETICON,
     };
     unsafe {
-        let hwnd = FindWindowW(PCWSTR::null(), w!("BUA Dive")).unwrap_or_default();
+        let hwnd = FindWindowW(PCWSTR::null(), w!("WisperDive")).unwrap_or_default();
         if hwnd.0.is_null() {
             return;
         }
@@ -4173,7 +4173,7 @@ pub fn run_rune_companion(deps: Arc<AppDeps>) {
         fonts: FONTS,
         families: FAMILIES,
         ..AppSpec::new(
-            "BUA Dive",
+            "WisperDive",
             (1140.0, 720.0),
             CompanionState::preview_demo,
             view,
@@ -4251,7 +4251,7 @@ pub fn run_rune_companion(deps: Arc<AppDeps>) {
                     let cfg = auth_deps.config.read().clone();
                     if cfg.provider != kind || auth_deps.harness.status().running { continue; }
                     let id = cfg.account_id(&kind);
-                    let fresh = buadive_providers::discovery::discover_provider(kind.clone(), false, None).await;
+                    let fresh = wisperdive_providers::discovery::discover_provider(kind.clone(), false, None).await;
                     if fresh.signed_in.is_none() { continue; }
                     auth_handle.update(move |s, _| {
                         if s.connecting.is_some() || s.live_status.running || s.cfg_snapshot.provider != kind
@@ -4395,7 +4395,7 @@ pub fn render_headless_snap(out_path: &str, tab: ActiveTab, screen: &str) -> any
                     ("1.5.10", "1.5.28", "/Users/you/.gemini/bin/agy update")
                 };
                 p.signed_in = None;
-                p.outdated = Some(buadive_providers::OutdatedCli {
+                p.outdated = Some(wisperdive_providers::OutdatedCli {
                     installed: installed.into(), required: required.into(), update_command: update_command.into(),
                 });
             }
@@ -4487,7 +4487,7 @@ pub fn render_headless_snap(out_path: &str, tab: ActiveTab, screen: &str) -> any
     let w_pt = 1180.0f32;
     let h_pt = 740.0f32;
     let scale = 1.5f32;
-    let (w_pt, h_pt, scale) = match std::env::var("BUADIVE_SNAP_SIZE") {
+    let (w_pt, h_pt, scale) = match std::env::var("WISPERDIVE_SNAP_SIZE") {
         Ok(value) => {
             let (w, h) = value.split_once('x').ok_or_else(|| anyhow::anyhow!("Expected WIDTHxHEIGHT"))?;
             (w.parse::<u16>()?.clamp(240, 3840) as f32, h.parse::<u16>()?.clamp(200, 2160) as f32, 1.0f32)
@@ -4558,7 +4558,7 @@ mod tests {
 
     fn runtime(close_to_tray: bool) -> rune::Runtime<CompanionState> {
         let app = App::new(AppSpec::new(
-            "BUA Dive test",
+            "WisperDive test",
             (1140.0, 720.0),
             CompanionState::preview_demo,
             view,
@@ -4577,10 +4577,10 @@ mod tests {
     #[test]
     fn update_warning_and_prewarming_wait_for_a_supported_version() {
         use std::os::unix::fs::PermissionsExt;
-        const ROOT: &str = "BUADIVE_RECHECK_TEST";
+        const ROOT: &str = "WISPERDIVE_RECHECK_TEST";
         let Some(root) = std::env::var_os(ROOT).map(std::path::PathBuf::from) else {
             // Use a new process so no other tests inherit the fixture PATH.
-            let root = std::env::temp_dir().join(format!("buadive-recheck-{}", buadive_core::Uuid::new_v4()));
+            let root = std::env::temp_dir().join(format!("wisperdive-recheck-{}", wisperdive_core::Uuid::new_v4()));
             std::fs::create_dir(&root).unwrap();
             let status = std::process::Command::new(std::env::current_exe().unwrap())
                 .args(["--exact", "companion::tests::update_warning_and_prewarming_wait_for_a_supported_version"])
@@ -4602,7 +4602,7 @@ mod tests {
             std::fs::write(&version, output).unwrap();
             let _ = std::fs::remove_file(&calls);
             let codex = state.providers.iter().find(|p| p.kind == ProviderKind::Codex).unwrap();
-            let fresh = rt.block_on(buadive_providers::discover_provider(ProviderKind::Codex, false, codex.outdated.clone()));
+            let fresh = rt.block_on(wisperdive_providers::discover_provider(ProviderKind::Codex, false, codex.outdated.clone()));
             let resumed = state.apply_recheck(fresh);
             (resumed, state.selected_outdated(), std::fs::read_to_string(&calls).unwrap())
         };
