@@ -1,17 +1,17 @@
-//! Fast deterministic loopback integration tests for BUA Dive 2.0:
+//! Fast deterministic loopback integration tests for WisperDive 2.0:
 //! - Scoped ReadinessCache reuse across consecutive turns
 //! - Incremental SSE JSONL action dispatch with zero duplicate replay & RunMetrics recording
 //! - Safe refusal on unreachable endpoints (zero desktop/tool dispatch)
 #![cfg(any(windows, target_os = "linux"))]
 
-use buadive_agent::{AgentHarness, ToolExecutor};
-use buadive_core::{
+use wisperdive_agent::{AgentHarness, ToolExecutor};
+use wisperdive_core::{
     AppConfig, ProviderKind, ReasoningEffort, SteeringHub, TraceEventKind, TraceStore,
     VerificationState,
 };
-use buadive_cursor::AppCatalog;
-use buadive_providers::ProviderEngine;
-use buadive_uia::UiaEngine;
+use wisperdive_cursor::AppCatalog;
+use wisperdive_providers::ProviderEngine;
+use wisperdive_uia::UiaEngine;
 use serde_json::json;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, OnceLock};
@@ -339,7 +339,7 @@ async fn warm_mini_actions_execute_locally_with_zero_model_calls_and_fast_latenc
 #[tokio::test(flavor = "multi_thread")]
 async fn mid_way_stop_redirect_and_tool_interruption_complete_in_milliseconds() {
     let _guard = desktop_guard().await;
-    use buadive_core::SteerEvent;
+    use wisperdive_core::SteerEvent;
     use std::time::Instant;
 
     // ── 1. Mid-turn Stop while provider HTTP stream is stalled ──────────────────────────
@@ -592,7 +592,7 @@ async fn mid_way_stop_redirect_and_tool_interruption_complete_in_milliseconds() 
 async fn offline_first_turn_retries_and_recovers_without_desktop_actions() {
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let addr = listener.local_addr().unwrap();
-    let monitor = buadive_core::NetworkMonitor::with_endpoints(vec![]);
+    let monitor = wisperdive_core::NetworkMonitor::with_endpoints(vec![]);
     let providers = ProviderEngine::new().with_network_monitor(monitor);
     let hub = SteeringHub::new();
     let traces = TraceStore::new();
@@ -691,7 +691,7 @@ async fn steps_run_after(follow_up: &str) -> (usize, String) {
 
     let steer = hub.clone();
     let words = follow_up.split_whitespace().count();
-    let event = buadive_core::SteerEvent::voice_final(follow_up, words).in_session(91).in_utterance(2);
+    let event = wisperdive_core::SteerEvent::voice_final(follow_up, words).in_session(91).in_utterance(2);
     tokio::spawn(async move {
         while let Ok((_, ev)) = trace_rx.recv().await {
             if ev.title == "Tool: hotkey" {
@@ -701,7 +701,7 @@ async fn steps_run_after(follow_up: &str) -> (usize, String) {
         }
     });
     let mut rx = hub.subscribe();
-    let goal = buadive_core::SteerEvent::voice_final("Work through the checklist carefully", 5)
+    let goal = wisperdive_core::SteerEvent::voice_final("Work through the checklist carefully", 5)
         .in_session(91)
         .in_utterance(1);
     let out = harness.run_with_events(goal, cfg, None, None, &mut rx).await.unwrap();
@@ -799,14 +799,14 @@ async fn streamed_actions_pair_results_and_split_drawing_merges_without_ghost_ta
     tokio::spawn(async move {
         tokio::time::sleep(Duration::from_millis(80)).await;
         steer.send(
-            buadive_core::SteerEvent::voice_final("Two-story house.", 2)
+            wisperdive_core::SteerEvent::voice_final("Two-story house.", 2)
                 .in_session(55)
                 .in_utterance(2),
         );
     });
 
     let mut rx = hub.subscribe();
-    let start = buadive_core::SteerEvent::voice_final("Draw me a...", 3)
+    let start = wisperdive_core::SteerEvent::voice_final("Draw me a...", 3)
         .in_session(55)
         .in_utterance(1);
     let out = tokio::time::timeout(
