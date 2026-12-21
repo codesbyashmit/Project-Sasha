@@ -1,9 +1,9 @@
 //! With a free Gemini key, Helium plans complex tasks and the selected model does the rest.
-use buadive_agent::{AgentHarness, ToolExecutor};
-use buadive_core::{AppConfig, ProviderKind, SteeringHub, TraceStore};
-use buadive_cursor::AppCatalog;
-use buadive_providers::ProviderEngine;
-use buadive_uia::UiaEngine;
+use wisperdive_agent::{AgentHarness, ToolExecutor};
+use wisperdive_core::{AppConfig, ProviderKind, SteeringHub, TraceStore};
+use wisperdive_cursor::AppCatalog;
+use wisperdive_providers::ProviderEngine;
+use wisperdive_uia::UiaEngine;
 use serde_json::{Value, json};
 use std::{sync::Arc, time::Duration};
 use tokio::{
