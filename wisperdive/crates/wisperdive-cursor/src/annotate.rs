@@ -82,7 +82,7 @@ fn overlay_tx() -> Result<&'static mpsc::Sender<AnnotateCmd>> {
     }
     let (tx, rx) = mpsc::channel::<AnnotateCmd>();
     std::thread::Builder::new()
-        .name("buadive-screen-annotate".into())
+        .name("wisperdive-screen-annotate".into())
         .spawn(move || {
             if let Err(e) = run_annotate_loop(rx) {
                 tracing::warn!("Screen annotation overlay loop ended: {e:#}");
@@ -127,7 +127,7 @@ pub fn clear_screen_annotations() -> Result<()> {
 
 fn run_annotate_loop(rx: mpsc::Receiver<AnnotateCmd>) -> Result<()> {
     let font = inter(true);
-    let panel = Panel::new("BUADiveScreenAnnotateClass", "BUADive Screen Annotations")?;
+    let panel = Panel::new("WisperDiveScreenAnnotateClass", "WisperDive Screen Annotations")?;
     let mut active_items: Vec<AnnotationItem> = Vec::new();
     let mut expires_at: Option<Instant> = None;
     let mut visible = false;
