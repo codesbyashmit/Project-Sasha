@@ -483,7 +483,7 @@ impl RunTrace {
 
     pub fn header_markdown(&self) -> String {
         let mut out = format!(
-            "# BUA Dive Run Trace\n\n- **Run ID**: `{}`\n- **Goal**: {}\n- **Model**: `{} / {} ({})`\n- **Started**: `{}`\n",
+            "# WisperDive Run Trace\n\n- **Run ID**: `{}`\n- **Goal**: {}\n- **Model**: `{} / {} ({})`\n- **Started**: `{}`\n",
             self.run_id,
             self.goal,
             self.provider,
@@ -646,7 +646,7 @@ impl TraceStore {
         let log_dir = crate::AppConfig::config_path()
             .parent()
             .map(|p| p.join("logs"))
-            .unwrap_or_else(|| std::env::temp_dir().join("buadive-logs"));
+            .unwrap_or_else(|| std::env::temp_dir().join("wisperdive-logs"));
         let _ = std::fs::create_dir_all(&log_dir);
         log_dir.join("latest-trace.md")
     }
