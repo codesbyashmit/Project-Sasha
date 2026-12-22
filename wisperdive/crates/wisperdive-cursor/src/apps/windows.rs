@@ -43,7 +43,7 @@ pub(super) fn index_store_apps(catalog: &AppCatalog) {
     // Also populate UWP / Microsoft Store AUMIDs in a non-blocking background thread
     let bg = catalog.clone();
     std::thread::Builder::new()
-        .name("buadive-uwp-index".into())
+        .name("wisperdive-uwp-index".into())
         .spawn(move || {
             index_start_apps_uwp(&bg);
         })
