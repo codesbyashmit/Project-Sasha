@@ -108,7 +108,7 @@ impl AppCatalog {
         }
         if is_self_app_name(q) {
             return Err(anyhow!(
-                "BUA Dive is already running as your overlay agent; do not launch or focus BUA Dive's own window"
+                "WisperDive is already running as your overlay agent; do not launch or focus WisperDive's own window"
             ));
         }
 
@@ -280,7 +280,7 @@ impl AppCatalog {
 }
 
 pub(crate) fn home() -> PathBuf {
-    buadive_core::paths::home_dir().unwrap_or_else(|| {
+    wisperdive_core::paths::home_dir().unwrap_or_else(|| {
         if cfg!(windows) { r"C:\Users\Public".into() } else { std::env::temp_dir() }
     })
 }
@@ -288,7 +288,7 @@ pub(crate) fn home() -> PathBuf {
 fn is_self_app_name(name: &str) -> bool {
     let low = name.trim().to_ascii_lowercase();
     let compact: String = low.chars().filter(|c| c.is_ascii_alphanumeric()).collect();
-    compact == "buadive" || compact == "buadiveexe" || compact == "buadivecomputer"
+    compact == "wisperdive" || compact == "wisperdiveexe" || compact == "wisperdivecomputer"
 }
 
 fn collect_files(
@@ -361,9 +361,9 @@ mod tests {
 
         let desktop = AppCatalog::resolve_known_path("Desktop");
         assert!(desktop.ends_with("Desktop"));
-        assert!(is_self_app_name("BUA Dive"));
-        assert!(is_self_app_name("buadive.exe"));
-        assert!(cat.launch_app("BUA Dive", None).is_err());
+        assert!(is_self_app_name("WisperDive"));
+        assert!(is_self_app_name("wisperdive.exe"));
+        assert!(cat.launch_app("WisperDive", None).is_err());
         // Unsafe URI schemes MUST be rejected by open_url (#62)
         for bad in ["file:///C:/Windows/win.ini", "javascript:alert(1)", "ms-msdt:/id", "search-ms:query=pass"] {
             assert!(AppCatalog::open_url(bad).is_err(), "expected open_url to reject {bad}");
