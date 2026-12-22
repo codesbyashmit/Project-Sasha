@@ -4,19 +4,19 @@
 #[path = "../src/dependencies.rs"]
 mod dependencies;
 
-use buadive_core::{AppConfig, ProviderKind, Uuid};
-use buadive_providers::{discovery::signed_in, resolve_executable};
+use wisperdive_core::{AppConfig, ProviderKind, Uuid};
+use wisperdive_providers::{discovery::signed_in, resolve_executable};
 use std::{env, fs, process::Command};
 
 #[test]
 fn login_and_logout_are_scoped_to_one_account() {
-    if env::var_os("BUADIVE_AUTH_TEST").is_some() {
+    if env::var_os("WISPERDIVE_AUTH_TEST").is_some() {
         return tokio::runtime::Runtime::new()
             .unwrap()
             .block_on(isolated_login_worker());
     }
     // Use a new process so no other tests inherit the fixture PATH or APPDATA.
-    let root = env::temp_dir().join(format!("buadive-auth-test-{}", Uuid::new_v4()));
+    let root = env::temp_dir().join(format!("wisperdive-auth-test-{}", Uuid::new_v4()));
     fs::create_dir(&root).unwrap();
     let shim = root.join("codex.cmd");
     fs::write(
@@ -43,7 +43,7 @@ exit /b 2
         .args(["--exact", "login_and_logout_are_scoped_to_one_account"])
         .env("APPDATA", &root)
         .env("PATH", &root)
-        .env("BUADIVE_AUTH_TEST", &root)
+        .env("WISPERDIVE_AUTH_TEST", &root)
         .status()
         .unwrap();
     fs::remove_dir_all(&root).unwrap();
@@ -51,7 +51,7 @@ exit /b 2
 }
 
 async fn isolated_login_worker() {
-    let Some(root) = env::var_os("BUADIVE_AUTH_TEST") else {
+    let Some(root) = env::var_os("WISPERDIVE_AUTH_TEST") else {
         return;
     };
     let root = std::path::PathBuf::from(root);
@@ -59,7 +59,7 @@ async fn isolated_login_worker() {
         root.file_name()
             .unwrap()
             .to_string_lossy()
-            .starts_with("buadive-auth-test-")
+            .starts_with("wisperdive-auth-test-")
     );
     let shim = root.join("codex.cmd");
     assert_eq!(resolve_executable("codex").as_deref(), Some(shim.as_path()));
@@ -79,8 +79,8 @@ async fn isolated_login_worker() {
 
 #[tokio::test]
 async fn antigravity_identity_updates_without_restarting() {
-    use buadive_providers::discovery::login_info;
-    let path = env::temp_dir().join(format!("buadive-login-{}.cmd", Uuid::new_v4()));
+    use wisperdive_providers::discovery::login_info;
+    let path = env::temp_dir().join(format!("wisperdive-login-{}.cmd", Uuid::new_v4()));
     let kind = ProviderKind::Antigravity;
     for email in [Some("first@example.test"), None, Some("second@example.test")] {
         let response = match email {
