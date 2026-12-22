@@ -8,7 +8,7 @@ use std::sync::{OnceLock, mpsc};
 use std::time::{Duration, Instant};
 use tiny_skia::Pixmap;
 
-const TITLE: &str = "BUA Dive Answer";
+const TITLE: &str = "WisperDive Answer";
 const SIZE: f32 = 18.;
 const LINE: f32 = 25.;
 /// Column widths to try. Narrow ones fit beside a page.
@@ -53,7 +53,7 @@ fn send(message: Message) {
     static CAPTION: OnceLock<mpsc::Sender<Message>> = OnceLock::new();
     let tx = CAPTION.get_or_init(|| {
         let (tx, rx) = mpsc::channel();
-        let spawned = std::thread::Builder::new().name("buadive-caption".into()).spawn(move || run(rx));
+        let spawned = std::thread::Builder::new().name("wisperdive-caption".into()).spawn(move || run(rx));
         if let Err(e) = spawned {
             tracing::warn!("Answer text could not start: {e}");
         }
