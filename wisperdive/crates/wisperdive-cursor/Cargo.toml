@@ -1,5 +1,5 @@
 [package]
-name = "buadive-cursor"
+name = "wisperdive-cursor"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -8,7 +8,7 @@ license.workspace = true
 anyhow.workspace = true
 arboard.workspace = true
 base64.workspace = true
-buadive-core.workspace = true
+wisperdive-core.workspace = true
 fontdue.workspace = true
 image.workspace = true
 parking_lot.workspace = true
@@ -23,7 +23,7 @@ windows.workspace = true
 
 [target.'cfg(target_os = "macos")'.dependencies]
 block2.workspace = true
-buadive-uia.workspace = true
+wisperdive-uia.workspace = true
 dispatch2.workspace = true
 objc2.workspace = true
 objc2-app-kit.workspace = true
@@ -36,7 +36,7 @@ objc2-screen-capture-kit.workspace = true
 
 [target.'cfg(target_os = "linux")'.dependencies]
 arboard = { workspace = true, features = ["wayland-data-control"] }
-buadive-uia.workspace = true
+wisperdive-uia.workspace = true
 wayland-client = "0.31"
 wayland-protocols-wlr = { version = "0.3", features = ["client"] }
 wayland-protocols-misc = { version = "0.3", features = ["client"] }
