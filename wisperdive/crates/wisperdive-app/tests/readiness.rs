@@ -1,11 +1,11 @@
 #![cfg(windows)]
-use buadive_core::{AppConfig, ProviderKind, Uuid};
+use wisperdive_core::{AppConfig, ProviderKind, Uuid};
 use std::{fs, process::Command};
 
 #[test]
 fn unavailable_model_blocks_local_launch_before_tool_dispatch() {
-    let root = std::env::temp_dir().join(format!("buadive-model-{}", Uuid::new_v4()));
-    let dir = root.join("BUADive-Computer");
+    let root = std::env::temp_dir().join(format!("wisperdive-model-{}", Uuid::new_v4()));
+    let dir = root.join("WisperDive-Computer");
     fs::create_dir_all(&dir).unwrap();
     let mut config = AppConfig::default();
     config.provider = ProviderKind::OpenAiByok;
@@ -18,7 +18,7 @@ fn unavailable_model_blocks_local_launch_before_tool_dispatch() {
             serde_json::to_vec(&config).unwrap(),
         )
         .unwrap();
-        let output = Command::new(env!("CARGO_BIN_EXE_buadive"))
+        let output = Command::new(env!("CARGO_BIN_EXE_wisperdive"))
             .env("APPDATA", &root)
             .env("NO_PROXY", "127.0.0.1")
             .args([
