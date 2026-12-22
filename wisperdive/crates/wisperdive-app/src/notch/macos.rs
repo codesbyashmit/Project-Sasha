@@ -1,7 +1,7 @@
 //! AppKit host for the notch. A worker thread runs the animation, the main thread owns the panel.
 use super::*;
 use crate::companion::CompanionState;
-use buadive_cursor::panel::{image_from_pixmap, new_panel, on_main, show_image};
+use wisperdive_cursor::panel::{image_from_pixmap, new_panel, on_main, show_image};
 use objc2::rc::Retained;
 use objc2::{define_class, msg_send, AnyThread, MainThreadMarker, MainThreadOnly};
 use objc2_app_kit::{NSEvent, NSPanel, NSScreen, NSTrackingArea, NSTrackingAreaOptions, NSView};
@@ -12,7 +12,7 @@ use std::cell::RefCell;
 use std::sync::atomic::AtomicU32;
 use std::sync::mpsc::{channel, RecvTimeoutError, Sender};
 
-pub(super) use buadive_cursor::panel::escape_down;
+pub(super) use wisperdive_cursor::panel::escape_down;
 
 const FRAME: Duration = Duration::from_millis(16);
 // Only poll between frames on multi-display setups. Keep the slower refresh for
@@ -120,7 +120,7 @@ fn pointer_screen(mtm: MainThreadMarker) -> Option<Retained<NSScreen>> {
         return Some(primary);
     }
     // Don't chase the temporary cursor moves used by desktop automation.
-    let synthetic = buadive_cursor::input::is_synthetic_pointer_active();
+    let synthetic = wisperdive_cursor::input::is_synthetic_pointer_active();
     let point = NSEvent::mouseLocation();
     let screen = screens.into_iter().find(|screen| {
         if synthetic && bounds.is_some() {
@@ -137,7 +137,7 @@ fn create(mtm: MainThreadMarker, open_companion: Arc<AtomicBool>, quit: Arc<Atom
     if let Some(screen) = pointer_screen(mtm) {
         BACKING_SCALE.store((screen.backingScaleFactor() as f32).to_bits(), Ordering::Relaxed);
     }
-    let panel = new_panel(mtm, "BUADive Dynamic Notch");
+    let panel = new_panel(mtm, "WisperDive Dynamic Notch");
     let view: Retained<NotchView> = unsafe { msg_send![NotchView::alloc(mtm), init] };
     let area = unsafe {
         NSTrackingArea::initWithRect_options_owner_userInfo(
@@ -157,11 +157,11 @@ fn create(mtm: MainThreadMarker, open_companion: Arc<AtomicBool>, quit: Arc<Atom
     panel.setIgnoresMouseEvents(false);
 
     let logo = include_bytes!(concat!(env!("OUT_DIR"), "/logo.rgba")).to_vec();
-    let spec = TraySpec::new("buadive", "BUA Dive", TrayIcon::rgba(256, 256, logo))
-        .tooltip("BUA Dive · Click to toggle the mic · Right-click to open or quit")
+    let spec = TraySpec::new("wisperdive", "WisperDive", TrayIcon::rgba(256, 256, logo))
+        .tooltip("WisperDive · Click to toggle the mic · Right-click to open or quit")
         .menu(vec![
-            TrayItem::action(TrayCommand::Open.id().to_string(), "Open BUA Dive"),
-            TrayItem::action(TrayCommand::Quit.id().to_string(), "Quit BUA Dive"),
+            TrayItem::action(TrayCommand::Open.id().to_string(), "Open WisperDive"),
+            TrayItem::action(TrayCommand::Quit.id().to_string(), "Quit WisperDive"),
         ]);
     let tray = Tray::new(spec, move |event| match event {
         TrayEvent::Activate { .. } => send(Input::Toggle),
@@ -201,7 +201,7 @@ pub(super) fn run_notch_window(shared: Arc<NotchShared>) -> Result<()> {
             Ok(input) => handle(input),
             Err(RecvTimeoutError::Timeout) => {
                 if !animating && Instant::now() < next_check {
-                    if buadive_cursor::input::is_synthetic_pointer_active()
+                    if wisperdive_cursor::input::is_synthetic_pointer_active()
                         || FOLLOW_BOUNDS.lock().is_none_or(|rect| contains_pointer(rect, NSEvent::mouseLocation()))
                     {
                         continue;
