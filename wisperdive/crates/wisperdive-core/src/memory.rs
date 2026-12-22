@@ -27,7 +27,7 @@ pub struct RecentVisit {
     pub process_name: String,
 }
 
-/// Persistent human-readable Markdown memory & scratchpad store (`%APPDATA%\BUADive-Computer\memory\`).
+/// Persistent human-readable Markdown memory & scratchpad store (`%APPDATA%\WisperDive-Computer\memory\`).
 ///
 /// Maintains:
 /// - `scratchpad.md`: active working context, pending messages/drafts, multi-task state (deduplicated by heading)
@@ -50,7 +50,7 @@ impl MemoryStore {
         let root = crate::AppConfig::config_path()
             .parent()
             .map(|p| p.join("memory"))
-            .unwrap_or_else(|| std::env::temp_dir().join("buadive-memory"));
+            .unwrap_or_else(|| std::env::temp_dir().join("wisperdive-memory"));
         let store = Self { root };
         let _ = store.ensure_initialized();
         store
@@ -73,14 +73,14 @@ impl MemoryStore {
         if !scratch.exists() {
             fs::write(
                 &scratch,
-                "# BUADive Working Scratchpad\n\nActive tasks, drafts, and mid-task context.\n",
+                "# WisperDive Working Scratchpad\n\nActive tasks, drafts, and mid-task context.\n",
             )?;
         }
         let mem = self.root.join("memory.md");
         if !mem.exists() {
             fs::write(
                 &mem,
-                "# BUADive Long-Term Memory\n\nSaved facts, messages, people, and notes across sessions.\n",
+                "# WisperDive Long-Term Memory\n\nSaved facts, messages, people, and notes across sessions.\n",
             )?;
         }
         Ok(())
@@ -282,7 +282,7 @@ impl MemoryStore {
         let proc_low = process_name.trim().to_ascii_lowercase();
         let win_trim = window_title.trim();
         let tab_trim = tab_title.trim();
-        if matches!(proc_low.as_str(), "buadive.exe" | "buadive" | "bua dive")
+        if matches!(proc_low.as_str(), "wisperdive.exe" | "wisperdive" | "bua dive")
             || win_trim.eq_ignore_ascii_case("bua dive")
             || (tab_trim.is_empty() && win_trim.is_empty() && url.is_none())
         {
@@ -404,7 +404,7 @@ impl MemoryStore {
     }
 
     /// Looks up recently observed tab titles matching a site name, domain, or keyword
-    /// (e.g. `"youtube"` -> `["(39) lofi music"]`, `"github"` -> `["AliSharjeell/BUADive..."]`),
+    /// (e.g. `"youtube"` -> `["(39) lofi music"]`, `"github"` -> `["codesbyashmit/Project-Sasha..."]`),
     /// newest first, so `switch_tab` finds existing tabs even when the tab title omits the brand name!
     pub fn lookup_recent_tab_titles(&self, query: &str) -> Vec<String> {
         let q = query.trim().to_lowercase();
@@ -453,7 +453,7 @@ impl MemoryStore {
             let blocks = split_markdown_blocks(&scratch);
             let mut active: Vec<String> = blocks
                 .into_iter()
-                .filter(|(h, b)| !h.starts_with("# BUADive") && !b.trim().is_empty())
+                .filter(|(h, b)| !h.starts_with("# WisperDive") && !b.trim().is_empty())
                 .rev()
                 .take(4)
                 .map(|(h, b)| {
@@ -770,7 +770,7 @@ mod tests {
 
     #[test]
     fn unicode_memory_and_tab_search_preserve_display_case() {
-        let dir = std::env::temp_dir().join(format!("buadive-unicode-{}", uuid::Uuid::new_v4()));
+        let dir = std::env::temp_dir().join(format!("wisperdive-unicode-{}", uuid::Uuid::new_v4()));
         let store = MemoryStore::in_dir(dir.clone());
         store.save("memory", "Встреча с Иваном", "José's café order").unwrap();
         for query in ["встреча иваном", "JOSÉ CAFÉ"] {
@@ -786,7 +786,7 @@ mod tests {
 
     #[test]
     fn saves_updates_scratchpad_and_recalls_across_long_memory() {
-        let dir = std::env::temp_dir().join(format!("buadive-mem-test-{}", uuid::Uuid::new_v4()));
+        let dir = std::env::temp_dir().join(format!("wisperdive-mem-test-{}", uuid::Uuid::new_v4()));
         let store = MemoryStore::in_dir(dir.clone());
 
         store
@@ -831,7 +831,7 @@ mod tests {
             "Main: (39) lofi music - YouTube",
             "Dia.exe",
         );
-        store.record_visit(None, "BUA Dive", "BUA Dive", "buadive.exe");
+        store.record_visit(None, "WisperDive", "WisperDive", "wisperdive.exe");
 
         let yt_tabs = store.lookup_recent_tab_titles("youtube");
         assert!(yt_tabs.iter().any(|t| t == "(39) lofi music"));
@@ -842,7 +842,7 @@ mod tests {
         assert!(ctx2.contains("[RECENT TABS & APPS"));
         assert!(ctx2.contains("web.whatsapp.com"));
         assert!(ctx2.contains("(39) lofi music"));
-        assert!(!ctx2.contains("BUA Dive"));
+        assert!(!ctx2.contains("WisperDive"));
 
         // Verify clear_all wipes scratchpad, long-term memory, session log, notes, and recent tabs!
         store.save("note", "Project Ideas", "Some saved topic note").unwrap();
@@ -857,19 +857,19 @@ mod tests {
 
     #[test]
     fn guards_against_cross_site_tab_pollution_and_tracks_exact_hosts() {
-        let dir = std::env::temp_dir().join(format!("buadive-tabguard-{}", uuid::Uuid::new_v4()));
+        let dir = std::env::temp_dir().join(format!("wisperdive-tabguard-{}", uuid::Uuid::new_v4()));
         let store = MemoryStore::in_dir(dir.clone());
 
         store.record_visit(
             Some("https://www.youtube.com/@alisharjeelofficial"),
-            "Ali Sharjeel",
-            "Main: Ali Sharjeel - YouTube",
+            "Example Maintainer",
+            "Main: Example Maintainer - YouTube",
             "Dia.exe",
         );
         store.record_visit(
-            Some("https://github.com/AliSharjeell"),
-            "AliSharjeell (Ali Sharjeel)",
-            "Main: AliSharjeell (Ali Sharjeel)",
+            Some("https://github.com/ExampleMaintainer"),
+            "ExampleMaintainer (Example Maintainer)",
+            "Main: ExampleMaintainer (Example Maintainer)",
             "Dia.exe",
         );
         // Attempted cross-site corruption: youtube URL paired with a GitHub title must NOT bind!
@@ -881,7 +881,7 @@ mod tests {
         );
 
         assert_eq!(
-            store.host_for_tab_title("AliSharjeell (Ali Sharjeel)").as_deref(),
+            store.host_for_tab_title("ExampleMaintainer (Example Maintainer)").as_deref(),
             Some("github.com")
         );
         assert_eq!(store.host_for_tab_title("Pull requests · GitHub"), None);
@@ -890,8 +890,8 @@ mod tests {
             "whatsapp"
         );
         assert_ne!(
-            normalize_tab_match_key("Ali Sharjeel"),
-            normalize_tab_match_key("AliSharjeell (Ali Sharjeel)")
+            normalize_tab_match_key("Example Maintainer"),
+            normalize_tab_match_key("ExampleMaintainer (Example Maintainer)")
         );
         assert_eq!(detect_known_site_brand("github.com"), Some("github"));
         assert_eq!(detect_known_site_brand("https://www.youtube.com/"), Some("youtube"));
