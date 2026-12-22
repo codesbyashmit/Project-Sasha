@@ -304,7 +304,7 @@ pub struct VoiceConfig {
 fn default_voice_paths() -> [String; 3] {
     let pack = crate::paths::local_data_root()
         .unwrap_or_default()
-        .join("BUADive-Computer")
+        .join("WisperDive-Computer")
         .join("voice-0.6");
     let file = |name: &str| pack.join(name).to_string_lossy().into_owned();
     [
@@ -318,7 +318,7 @@ fn default_voice_paths() -> [String; 3] {
 #[cfg(windows)]
 fn default_voice_paths() -> [String; 3] {
     let base = crate::paths::local_data_root().unwrap_or_default();
-    let pack = base.join("BUADive-Computer").join("voice-0.6");
+    let pack = base.join("WisperDive-Computer").join("voice-0.6");
     let cohere_pack = pack.join("cohere-transcribe-2.0-nano-Q4_K_M.gguf");
     let moonshine_pack = pack.join("moonshine-streaming-medium-Q8_0.gguf");
     let legacy_model = pack.join("nemotron-3.5-asr-streaming-0.6b-Q5_K_M.gguf");
@@ -505,7 +505,7 @@ impl SpeechModel {
             Self::Cohere2Nano => find_cohere_2_nano(),
             Self::Moonshine => find_moonshine_medium(),
             Self::GigaAm | Self::Qwen3Asr | Self::WhisperUrdu | Self::ParakeetUltra => {
-                let base = crate::paths::local_data_root()?.join("BUADive-Computer");
+                let base = crate::paths::local_data_root()?.join("WisperDive-Computer");
                 ["models", "voice-0.6"]
                     .iter()
                     .map(|dir| base.join(dir).join(self.file_name()))
@@ -518,7 +518,7 @@ impl SpeechModel {
 
 pub fn find_cohere_2_nano() -> Option<String> {
     if let Some(local) = crate::paths::local_data_root() {
-        let base = local.join("BUADive-Computer");
+        let base = local.join("WisperDive-Computer");
         for rel in [
             "models/cohere-transcribe-2.0-nano-Q4_K_M.gguf",
             "voice-0.6/cohere-transcribe-2.0-nano-Q4_K_M.gguf",
@@ -553,7 +553,7 @@ pub fn find_cohere_2_nano() -> Option<String> {
 
 pub fn find_moonshine_medium() -> Option<String> {
     if let Some(local) = crate::paths::local_data_root() {
-        let base = local.join("BUADive-Computer");
+        let base = local.join("WisperDive-Computer");
         for (folder, file) in [
             ("models", "moonshine-streaming-medium-Q8_0.gguf"),
             ("voice-0.6", "moonshine-streaming-medium-Q8_0.gguf"),
@@ -659,7 +659,7 @@ pub struct AppConfig {
     /// Request priority processing for Codex tasks. Otherwise inherit the CLI setting.
     #[serde(default)]
     pub codex_fast: bool,
-    /// Disable skills and MCP only for Codex CLI and Claude Code sessions launched by BUA Dive.
+    /// Disable skills and MCP only for Codex CLI and Claude Code sessions launched by WisperDive.
     #[serde(default)]
     pub cli_isolation: bool,
     /// Master one-click Ultra-Fast preset enabling zero-think Off effort, 0 ms glide, CLI isolation,
@@ -715,7 +715,7 @@ pub struct AppConfig {
     /// Closing the companion window hides it to the system tray and keeps the Dynamic Notch & hotkeys active
     #[serde(default = "default_true")]
     pub close_to_tray: bool,
-    /// Launch BUA Dive quietly in the background (notch + tray) when Windows starts
+    /// Launch WisperDive quietly in the background (notch + tray) when Windows starts
     #[serde(default)]
     pub launch_at_startup: bool,
     /// Apps excluded from UIA reads and screenshot capture for privacy (password managers, etc.)
@@ -905,7 +905,7 @@ impl AppConfig {
     }
 
     pub fn config_path() -> PathBuf {
-        crate::paths::config_root().join("BUADive-Computer").join("config.json")
+        crate::paths::config_root().join("WisperDive-Computer").join("config.json")
     }
 
     pub fn load() -> Self {
@@ -1067,7 +1067,7 @@ impl AppConfig {
         }
     }
 
-    /// Row 1 under BUA Dive in sidebar: model name + reasoning effort (e.g. "Gemini Helium · Low").
+    /// Row 1 under WisperDive in sidebar: model name + reasoning effort (e.g. "Gemini Helium · Low").
     pub fn model_effort_label(&self) -> String {
         let model_name = self.model_display_name();
         if self.model.contains("orchestrator") || self.provider.is_byok() {
