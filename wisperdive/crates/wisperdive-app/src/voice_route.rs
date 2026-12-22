@@ -1,6 +1,6 @@
 //! Filter only idle, ambiguous final speech, before opening a run or waking the UI.
-use buadive_core::{SteerEvent, SteerSignal, SteerSource, SteeringHub};
-use buadive_voice::audience;
+use wisperdive_core::{SteerEvent, SteerSignal, SteerSource, SteeringHub};
+use wisperdive_voice::audience;
 
 fn ambiguous(event: &SteerEvent) -> bool {
     let text = event.text.trim();
@@ -35,9 +35,9 @@ fn ambiguous(event: &SteerEvent) -> bool {
     ) && !audience::addressed(text)
         && !audience::can_steer_early(text, true)
         && !audience::side_conversation(text)
-        && buadive_core::to_english(text).is_none()
-        && buadive_core::app_command::parse(text).is_none()
-        && !buadive_agent::controller::short_navigation_request(text)
+        && wisperdive_core::to_english(text).is_none()
+        && wisperdive_core::app_command::parse(text).is_none()
+        && !wisperdive_agent::controller::short_navigation_request(text)
 }
 
 /// Never consume the runner's queue. Stop or a newer revision invalidates this
