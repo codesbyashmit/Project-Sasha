@@ -81,16 +81,16 @@ thread_local! {
     static DISPLAY: std::cell::Cell<Option<(i32, i32, i32, i32)>> = const { std::cell::Cell::new(None) };
 }
 
-fn pointer_display() -> buadive_cursor::MonitorBinding {
-    let (x, y) = if buadive_cursor::input::is_synthetic_pointer_active() {
+fn pointer_display() -> wisperdive_cursor::MonitorBinding {
+    let (x, y) = if wisperdive_cursor::input::is_synthetic_pointer_active() {
         DISPLAY.get().map(|(left, top, _, _)| (left, top))
     } else {
-        buadive_cursor::cursor_pos()
+        wisperdive_cursor::cursor_pos()
     }.unwrap_or((0, 0));
-    buadive_cursor::MonitorBinding::from_physical_point(x, y)
+    wisperdive_cursor::MonitorBinding::from_physical_point(x, y)
 }
 
-fn update_display(st: &mut NotchWindowState, display: &buadive_cursor::MonitorBinding) -> bool {
+fn update_display(st: &mut NotchWindowState, display: &wisperdive_cursor::MonitorBinding) -> bool {
     let bounds = display.monitor_rect;
     let width = (bounds.2 - bounds.0 - 32).max(1);
     let scale = display.scale.clamp(1.0, 2.5).min(width as f32 / EXP_W as f32);
@@ -112,14 +112,14 @@ fn sync_pointer_timer(hwnd: HWND) {
 }
 
 fn check_pointer(hwnd: HWND) {
-    if buadive_cursor::input::is_synthetic_pointer_active() {
+    if wisperdive_cursor::input::is_synthetic_pointer_active() {
         return;
     }
-    let Some((x, y)) = buadive_cursor::cursor_pos() else { return };
+    let Some((x, y)) = wisperdive_cursor::cursor_pos() else { return };
     if DISPLAY.get().is_some_and(|(l, t, r, b)| x >= l && x < r && y >= t && y < b) {
         return;
     }
-    let display = buadive_cursor::MonitorBinding::from_physical_point(x, y);
+    let display = wisperdive_cursor::MonitorBinding::from_physical_point(x, y);
     let changed = state_slot().lock().as_mut().is_some_and(|st| update_display(st, &display));
     if changed {
         render_and_present(hwnd);
@@ -132,7 +132,7 @@ pub(super) fn run_notch_window(shared: Arc<NotchShared>) -> Result<()> {
 
     let hwnd = unsafe {
         let hinstance = GetModuleHandleW(None)?;
-        let class_name = w!("BUADiveDynamicNotchClass");
+        let class_name = w!("WisperDiveDynamicNotchClass");
         let wc = WNDCLASSW {
             style: CS_HREDRAW | CS_VREDRAW,
             lpfnWndProc: Some(notch_wnd_proc),
@@ -145,7 +145,7 @@ pub(super) fn run_notch_window(shared: Arc<NotchShared>) -> Result<()> {
         let hwnd = CreateWindowExW(
             WS_EX_LAYERED | WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE,
             class_name,
-            w!("BUADive Dynamic Notch"),
+            w!("WisperDive Dynamic Notch"),
             WS_POPUP,
             init_x,
             top,
@@ -236,7 +236,7 @@ fn add_tray_icon(hwnd: HWND) {
             .unwrap_or_default(),
             ..Default::default()
         };
-        let tip = "BUA Dive · Click to toggle the mic · Right-click to open or quit";
+        let tip = "WisperDive · Click to toggle the mic · Right-click to open or quit";
         for (dst, src) in nid.szTip.iter_mut().zip(tip.encode_utf16()) {
             *dst = src;
         }
@@ -257,9 +257,9 @@ fn pick_tray_command(hwnd: HWND) -> Option<TrayCommand> {
         let Ok(menu) = CreatePopupMenu() else {
             return Some(TrayCommand::Open);
         };
-        let _ = AppendMenuW(menu, MF_STRING, TrayCommand::Open.id(), w!("Open BUA Dive"));
+        let _ = AppendMenuW(menu, MF_STRING, TrayCommand::Open.id(), w!("Open WisperDive"));
         let _ = AppendMenuW(menu, MF_SEPARATOR, 0, PCWSTR::null());
-        let _ = AppendMenuW(menu, MF_STRING, TrayCommand::Quit.id(), w!("Quit BUA Dive"));
+        let _ = AppendMenuW(menu, MF_STRING, TrayCommand::Quit.id(), w!("Quit WisperDive"));
         let mut pt = POINT::default();
         let _ = GetCursorPos(&mut pt);
         // Windows only dismisses a tray menu on an outside click if its owner is in the foreground.
@@ -712,7 +712,7 @@ fn hidden_notch_window_stays_alive_and_can_be_shown_again() {
         CreateWindowExW(
             WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE,
             w!("STATIC"),
-            w!("BUADive visibility test"),
+            w!("WisperDive visibility test"),
             WS_POPUP,
             0,
             0,
