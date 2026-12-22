@@ -5,16 +5,16 @@ use std::{
     path::{Path, PathBuf},
 };
 #[cfg(target_arch = "x86_64")]
-pub const ASSET: &str = "BUA-Dive-Linux-x86_64";
+pub const ASSET: &str = "WisperDive-Linux-x86_64";
 #[cfg(target_arch = "aarch64")]
-pub const ASSET: &str = "BUA-Dive-Linux-aarch64";
+pub const ASSET: &str = "WisperDive-Linux-aarch64";
 #[cfg(not(any(target_arch = "aarch64", target_arch = "x86_64")))]
-pub const ASSET: &str = "BUA-Dive-Linux-source-only";
+pub const ASSET: &str = "WisperDive-Linux-source-only";
 
 pub fn installed_path() -> Result<PathBuf> {
-    let target = buadive_core::paths::home_dir()
+    let target = wisperdive_core::paths::home_dir()
         .context("Missing HOME")?
-        .join(".local/bin/buadive");
+        .join(".local/bin/wisperdive");
     ensure!(
         std::env::current_exe()? == target,
         "Update this build using its package manager or rebuild from source"
@@ -22,12 +22,12 @@ pub fn installed_path() -> Result<PathBuf> {
     Ok(target)
 }
 pub fn updates_dir() -> Result<PathBuf> {
-    Ok(buadive_core::paths::local_data_root()
+    Ok(wisperdive_core::paths::local_data_root()
         .context("Missing data home")?
-        .join("BUADive-Computer/Updates"))
+        .join("WisperDive-Computer/Updates"))
 }
 pub fn replace_bundle(target: &Path, image: &Path) -> Result<()> {
-    let stage = target.with_file_name(format!(".buadive-{}", std::process::id()));
+    let stage = target.with_file_name(format!(".wisperdive-{}", std::process::id()));
     let mut out = fs::File::create_new(&stage)?;
     let result = (|| {
         std::io::copy(&mut fs::File::open(image)?, &mut out)?;
