@@ -4,7 +4,7 @@ use std::process::Command;
 pub(super) const BUILTINS: &[(&str, &str)] = &[("File Manager", "home:")];
 
 pub(super) fn scan_installed(map: &mut HashMap<String, InstalledApp>) {
-    let Ok(out)=buadive_core::linux::python(r#"
+    let Ok(out)=wisperdive_core::linux::python(r#"
 from gi.repository import Gio
 import json
 print(json.dumps([(a.get_display_name(), a.get_id()) for a in Gio.AppInfo.get_all() if a.should_show() and a.get_id()]))
