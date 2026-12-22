@@ -4,7 +4,7 @@
 //! - Every auto-update downloads over HTTPS from GitHub Releases and verifies both exact asset
 //!   byte size and GitHub's immutable SHA-256 asset digest (re-verified right before install).
 //! - When an off-GitHub Ed25519 release public key is pinned at build time
-//!   (`BUADIVE_RELEASE_PUBKEY` or `PINNED_RELEASE_PUBKEY_HEX`), auto-updates **strictly require**
+//!   (`WISPERDIVE_RELEASE_PUBKEY` or `PINNED_RELEASE_PUBKEY_HEX`), auto-updates **strictly require**
 //!   a detached `.sig` asset signed over the canonical `(tag, asset, size, sha256)` manifest and
 //!   fail closed if missing or invalid.
 
@@ -23,21 +23,21 @@ use std::{
 };
 use tokio::io::AsyncWriteExt;
 
-const REPO: &str = "AliSharjeell/BUADive";
+const REPO: &str = "codesbyashmit/Project-Sasha";
 const LIMIT: u64 = 128 * 1024 * 1024;
 const SIG_LIMIT: u64 = 4096;
 #[cfg(windows)]
-const SIG_ASSET: &str = "BUA-Dive-Setup.exe.sig";
+const SIG_ASSET: &str = "WisperDive-Setup.exe.sig";
 #[cfg(target_os = "macos")]
-const SIG_ASSET: &str = "BUA-Dive-macOS-arm64.zip.sig";
+const SIG_ASSET: &str = "WisperDive-macOS-arm64.zip.sig";
 
 /// Compile-time pinned Ed25519 public key (64 hex chars = 32 raw bytes) whose private key
-/// is kept strictly **off GitHub** (generated via `buadive release-keygen`).
-/// Can also be injected at release build time via `BUADIVE_RELEASE_PUBKEY=<64-hex>`.
+/// is kept strictly **off GitHub** (generated via `wisperdive release-keygen`).
+/// Can also be injected at release build time via `WISPERDIVE_RELEASE_PUBKEY=<64-hex>`.
 const PINNED_RELEASE_PUBKEY_HEX: &str = "";
 
 pub fn pinned_release_pubkey() -> Result<Option<[u8; 32]>> {
-    let raw = option_env!("BUADIVE_RELEASE_PUBKEY")
+    let raw = option_env!("WISPERDIVE_RELEASE_PUBKEY")
         .filter(|s| !s.trim().is_empty())
         .unwrap_or(PINNED_RELEASE_PUBKEY_HEX)
         .trim();
@@ -54,7 +54,7 @@ pub fn pinned_release_pubkey() -> Result<Option<[u8; 32]>> {
 /// Canonical domain-separated signing payload preventing rollback, relabeling, and substitution.
 pub fn canonical_release_payload(tag: &str, asset: &str, size: u64, sha256_hex: &str) -> Vec<u8> {
     format!(
-        "buadive-release-v1\ntag={}\nasset={}\nsize={}\nsha256={}\n",
+        "wisperdive-release-v1\ntag={}\nasset={}\nsize={}\nsha256={}\n",
         tag.trim(),
         asset.trim(),
         size,
@@ -100,7 +100,7 @@ pub fn verify_release_signature(
 }
 
 /// Generates a new off-GitHub Ed25519 signing keypair and writes the PKCS#8 private key to `out`.
-/// Returns the 64-char hex public key to embed in `PINNED_RELEASE_PUBKEY_HEX` or `BUADIVE_RELEASE_PUBKEY`.
+/// Returns the 64-char hex public key to embed in `PINNED_RELEASE_PUBKEY_HEX` or `WISPERDIVE_RELEASE_PUBKEY`.
 pub fn generate_signing_keypair(out: &Path) -> Result<String> {
     let rng = SystemRandom::new();
     let pkcs8 = Ed25519KeyPair::generate_pkcs8(&rng)
@@ -112,7 +112,7 @@ pub fn generate_signing_keypair(out: &Path) -> Result<String> {
         std::fs::create_dir_all(parent)?;
     }
     let encoded_priv = format!(
-        "# BUA Dive offline Ed25519 release signing private key (KEEP OFF GITHUB!)\n# pubkey={pub_hex}\n{}\n",
+        "# WisperDive offline Ed25519 release signing private key (KEEP OFF GITHUB!)\n# pubkey={pub_hex}\n{}\n",
         base64::engine::general_purpose::STANDARD.encode(pkcs8.as_ref())
     );
     std::fs::write(out, encoded_priv)
@@ -161,7 +161,7 @@ pub fn sign_release_file(
         .map(Path::to_path_buf)
         .unwrap_or_else(|| PathBuf::from(format!("{}.sig", installer_path.display())));
     let content = format!(
-        "# buadive-release-v1 tag={tag} asset={asset} size={size} sha256={sha256_hex}\n{sig_hex}\n"
+        "# wisperdive-release-v1 tag={tag} asset={asset} size={size} sha256={sha256_hex}\n{sig_hex}\n"
     );
     std::fs::write(&dest, content)
         .with_context(|| format!("Could not write signature to {}", dest.display()))?;
@@ -315,9 +315,9 @@ fn cleanup_previous_exes(install_dir: &Path) {
         let path = entry.path();
         let Some(name) = path.file_name().and_then(|n| n.to_str()) else { continue };
         let lower = name.to_ascii_lowercase();
-        let stale_backup = lower == "buadive.previous.exe"
-            || (lower.starts_with("buadive.previous.") && lower.ends_with(".exe"))
-            || (lower.starts_with("buadive.failed.") && lower.ends_with(".exe"));
+        let stale_backup = lower == "wisperdive.previous.exe"
+            || (lower.starts_with("wisperdive.previous.") && lower.ends_with(".exe"))
+            || (lower.starts_with("wisperdive.failed.") && lower.ends_with(".exe"));
         if stale_backup {
             let _ = std::fs::remove_file(path);
         }
@@ -333,7 +333,7 @@ pub async fn check() -> Result<String> {
     let pubkey = pinned_release_pubkey()?;
     let client = reqwest::Client::builder()
         .https_only(true)
-        .user_agent(concat!("BUA-Dive/", env!("CARGO_PKG_VERSION")))
+        .user_agent(concat!("WisperDive/", env!("CARGO_PKG_VERSION")))
         .timeout(Duration::from_secs(120))
         .build()?;
     let response = client
@@ -605,7 +605,7 @@ mod tests {
         let root = std::env::temp_dir().join(format!("bua-swap-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
         std::fs::create_dir_all(&root)?;
-        let current = root.join("buadive.exe");
+        let current = root.join("wisperdive.exe");
         let staged = root.join("release.download");
         let hash = format!("{:x}", Sha256::digest(b"next"));
         std::fs::write(&current, b"original")?;
@@ -628,10 +628,10 @@ mod tests {
     #[cfg(windows)]
     #[test]
     fn same_exe_path_ignores_windows_case_and_verbatim_prefix() {
-        let a = Path::new(r"C:\Users\Alice\AppData\Local\Programs\BUA Dive\buadive.exe");
-        let b = Path::new(r"\\?\c:\users\alice\appdata\local\programs\bua dive\BUADIVE.EXE");
+        let a = Path::new(r"C:\Users\Alice\AppData\Local\Programs\WisperDive\wisperdive.exe");
+        let b = Path::new(r"\\?\c:\users\alice\appdata\local\programs\bua dive\WISPERDIVE.EXE");
         assert!(same_exe_path(a, b));
-        assert!(!same_exe_path(a, Path::new(r"C:\Temp\buadive.exe")));
+        assert!(!same_exe_path(a, Path::new(r"C:\Temp\wisperdive.exe")));
     }
 
     #[test]
@@ -655,11 +655,11 @@ mod tests {
 }
 
 #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
-const SIG_ASSET: &str = "BUA-Dive-Linux-x86_64.sig";
+const SIG_ASSET: &str = "WisperDive-Linux-x86_64.sig";
 #[cfg(all(target_os = "linux", target_arch = "aarch64"))]
-const SIG_ASSET: &str = "BUA-Dive-Linux-aarch64.sig";
+const SIG_ASSET: &str = "WisperDive-Linux-aarch64.sig";
 #[cfg(all(
     target_os = "linux",
     not(any(target_arch = "aarch64", target_arch = "x86_64"))
 ))]
-const SIG_ASSET: &str = "BUA-Dive-Linux-source-only.sig";
+const SIG_ASSET: &str = "WisperDive-Linux-source-only.sig";
