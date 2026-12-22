@@ -2,13 +2,13 @@
 mod control;
 use super::*;
 use crate::companion::CompanionState;
-use buadive_cursor::panel::Panel;
+use wisperdive_cursor::panel::Panel;
 pub use control::control;
 use parking_lot::Mutex;
 use rune::{AppHandle, Shortcut, ShortcutId, Tray, TrayEvent, TrayIcon, TrayItem, TraySpec};
 use std::sync::mpsc::{RecvTimeoutError, Sender, channel};
 static PANEL: OnceLock<Panel> = OnceLock::new();
-pub(super) use buadive_cursor::panel::escape_down;
+pub(super) use wisperdive_cursor::panel::escape_down;
 
 const FRAME: Duration = Duration::from_millis(16);
 /// Re-centers the notch after a display change.
@@ -52,11 +52,11 @@ pub(super) fn run_notch_window(shared: Arc<NotchShared>) -> Result<()> {
     }
     let (open_companion, quit) = (Arc::clone(&shared.open_companion), Arc::clone(&shared.quit));
     let logo = include_bytes!(concat!(env!("OUT_DIR"), "/logo.rgba")).to_vec();
-    let spec = TraySpec::new("buadive", "BUA Dive", TrayIcon::rgba(256, 256, logo))
-        .tooltip("BUA Dive · Click to toggle the mic · Right-click to open or quit")
+    let spec = TraySpec::new("wisperdive", "WisperDive", TrayIcon::rgba(256, 256, logo))
+        .tooltip("WisperDive · Click to toggle the mic · Right-click to open or quit")
         .menu(vec![
-            TrayItem::action(TrayCommand::Open.id().to_string(), "Open BUA Dive"),
-            TrayItem::action(TrayCommand::Quit.id().to_string(), "Quit BUA Dive"),
+            TrayItem::action(TrayCommand::Open.id().to_string(), "Open WisperDive"),
+            TrayItem::action(TrayCommand::Quit.id().to_string(), "Quit WisperDive"),
         ]);
     let tray = Tray::new(spec, move |event| match event {
         TrayEvent::Activate { .. } => send(Input::Toggle),
@@ -72,7 +72,7 @@ pub(super) fn run_notch_window(shared: Arc<NotchShared>) -> Result<()> {
     }
     TRAY_READY.store(tray.is_ok(), Ordering::Release);
 
-    let panel = Panel::spawn("BUADive Dynamic Notch", true, |line| {
+    let panel = Panel::spawn("WisperDive Dynamic Notch", true, |line| {
         let mut words = line.split_whitespace();
         let kind = words.next().unwrap_or_default();
         let mut num = || {
@@ -125,8 +125,8 @@ fn handle(input: Input) {
             if let Some(st) = state_slot().lock().as_mut() {
                 st.shared.hub.request_cancel();
                 st.shared.harness.lens.clear();
-                buadive_cursor::emergency_release_all_inputs();
-                buadive_cursor::clear_caption();
+                wisperdive_cursor::emergency_release_all_inputs();
+                wisperdive_cursor::clear_caption();
             }
         }
         Input::Toggle => toggle_mic(Window),
