@@ -30,7 +30,7 @@ if visual:
     win.set_visual(visual)
 if layer and layer.is_supported():
     layer.init_for_window(win)
-    layer.set_namespace(win, "buadive")
+    layer.set_namespace(win, "wisperdive")
     layer.set_layer(win, layer.Layer.OVERLAY)
     layer.set_anchor(win, layer.Edge.TOP, True)
     layer.set_anchor(win, layer.Edge.LEFT, not notch)
