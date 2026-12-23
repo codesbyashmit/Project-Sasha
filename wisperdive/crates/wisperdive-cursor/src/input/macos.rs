@@ -1,7 +1,7 @@
 //! CGEvent input and Accessibility window management. Coordinates are global points, top-left origin.
 use super::*;
 use anyhow::{anyhow, bail, Result};
-use buadive_uia::ax;
+use wisperdive_uia::ax;
 use objc2_core_foundation::{CFRetained, CGPoint, CGSize};
 use objc2_core_graphics::{
     CGEvent, CGEventField, CGEventFlags, CGEventSource, CGEventSourceStateID, CGEventTapLocation,
@@ -175,7 +175,7 @@ struct Watch<F> {
 
 impl<F: Fn() -> bool> Watch<F> {
     fn new(window: isize, cancelled: F) -> Self {
-        Self { app: buadive_uia::window_pid(window), cancelled }
+        Self { app: wisperdive_uia::window_pid(window), cancelled }
     }
 
     fn check(&self, action: &str) -> Result<()> {
@@ -211,10 +211,10 @@ impl Drop for RestorePointer {
 /// The point must hit the observed app, including its popups and menus.
 fn check_target(expected: isize, x: i32, y: i32) -> Result<()> {
     require_access()?;
-    let (id, pid) = buadive_uia::window_at(x, y)
+    let (id, pid) = wisperdive_uia::window_at(x, y)
         .ok_or_else(|| anyhow!("Point ({x},{y}) is outside any visible window."))?;
-    if expected != 0 && id != expected && buadive_uia::window_pid(expected) != Some(pid) {
-        let bounds = buadive_uia::window_info(expected)
+    if expected != 0 && id != expected && wisperdive_uia::window_pid(expected) != Some(pid) {
+        let bounds = wisperdive_uia::window_info(expected)
             .map(|w| format!(" [{},{}..{},{}]", w.rect.left, w.rect.top, w.rect.right, w.rect.bottom))
             .unwrap_or_default();
         bail!("Point ({x},{y}) is outside the observed window{bounds} or obscured. Use coordinates strictly inside the window bounds or refresh the UI.");
@@ -392,7 +392,7 @@ pub fn mouse_drag_drop_tracked(
     let start = (fx + ((tx - fx) as f64 * kick) as i32, fy + ((ty - fy) as f64 * kick) as i32);
     glide((fx, fy), start, 6, 10)?;
     if let Some(window) = dst_hwnd.filter(|&h| h != 0 && h != src_hwnd) {
-        if let Some(el) = buadive_uia::window_element(window) {
+        if let Some(el) = wisperdive_uia::window_element(window) {
             ax::set_flag(&el, "AXMinimized", false);
             ax::perform(&el, "AXRaise");
         }
@@ -688,7 +688,7 @@ fn key_code(key: &str) -> Option<u16> {
 
 /// `(window, left, top, right, bottom)` of the foreground window.
 pub fn foreground_window_rect() -> Option<(isize, i32, i32, i32, i32)> {
-    let win = buadive_uia::foreground_window()?;
+    let win = wisperdive_uia::foreground_window()?;
     let r = win.rect;
     (r.width() > 40 && r.height() > 40).then_some((win.hwnd, r.left, r.top, r.right, r.bottom))
 }
@@ -701,7 +701,7 @@ pub fn manage_window_hwnd(hwnd: isize, action: WindowAction) -> Result<()> {
     if action == WindowAction::Focus && crate::screenshot::foreground_hwnd() == Some(hwnd) {
         return Ok(());
     }
-    let window = buadive_uia::window_element(hwnd).ok_or_else(|| anyhow!("window is no longer open"))?;
+    let window = wisperdive_uia::window_element(hwnd).ok_or_else(|| anyhow!("window is no longer open"))?;
     match action {
         WindowAction::Minimize => {
             ax::set_flag(&window, "AXMinimized", true);
@@ -716,7 +716,7 @@ pub fn manage_window_hwnd(hwnd: isize, action: WindowAction) -> Result<()> {
         WindowAction::Maximize => {
             ax::set_flag(&window, "AXMinimized", false);
             // Fill the screen, not full-screen mode, which would move the window to its own Space.
-            let rect = buadive_uia::window_info(hwnd).map(|w| w.rect).unwrap_or_default();
+            let rect = wisperdive_uia::window_info(hwnd).map(|w| w.rect).unwrap_or_default();
             let (x, y) = rect.center();
             let (left, top, right, bottom) = crate::screenshot::usable_screen_at(x, y);
             let mut origin = point(left, top);
@@ -732,7 +732,7 @@ pub fn manage_window_hwnd(hwnd: isize, action: WindowAction) -> Result<()> {
     }
     ax::set_flag(&window, "AXMain", true);
     ax::perform(&window, "AXRaise");
-    if let Some(pid) = buadive_uia::window_pid(hwnd) {
+    if let Some(pid) = wisperdive_uia::window_pid(hwnd) {
         ax::set_flag(&ax::app(pid), "AXFrontmost", true);
     }
     // Activation is asynchronous, and input sent too early lands in the previous app.
