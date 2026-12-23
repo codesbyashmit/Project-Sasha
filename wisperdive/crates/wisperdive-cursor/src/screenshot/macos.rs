@@ -17,7 +17,7 @@ use std::ptr::NonNull;
 use std::sync::mpsc;
 use std::time::Duration;
 
-const RECORDING_HELP: &str = "Screen Recording permission is off. Open System Settings > Privacy & Security > Screen & System Audio Recording, enable the app running BUA Dive (your terminal when started from one), then restart it.";
+const RECORDING_HELP: &str = "Screen Recording permission is off. Open System Settings > Privacy & Security > Screen & System Audio Recording, enable the app running WisperDive (your terminal when started from one), then restart it.";
 const CAPTURE_TIMEOUT: Duration = Duration::from_secs(4);
 
 pub fn can_record_screen() -> bool {
@@ -82,12 +82,12 @@ pub(crate) fn usable_screen_at(x: i32, y: i32) -> Bounds {
 }
 
 pub(crate) fn foreground_hwnd() -> Option<isize> {
-    buadive_uia::foreground_window().map(|w| w.hwnd)
+    wisperdive_uia::foreground_window().map(|w| w.hwnd)
 }
 
 /// `(left, top, width, height)`, or `None` for a window too small to be useful.
 pub(crate) fn window_rect(hwnd: isize) -> Option<Bounds> {
-    let r = buadive_uia::window_info(hwnd)?.rect;
+    let r = wisperdive_uia::window_info(hwnd)?.rect;
     (r.width() > 40 && r.height() > 40).then_some((r.left, r.top, r.width(), r.height()))
 }
 
