@@ -170,7 +170,7 @@ fn resolve_scope_bounds(scope: ScreenshotScope) -> (Option<isize>, i32, i32, i32
     // live observation so a focus change cannot mix two different windows.
     #[cfg(target_os = "linux")]
     if scope == ScreenshotScope::Window {
-        let win = buadive_uia::foreground_window();
+        let win = wisperdive_uia::foreground_window();
         let bounds = win.as_ref().map(|w| w.rect).filter(|r| !r.is_empty())
             .map(|r| (r.left, r.top, r.width(), r.height())).unwrap_or_else(primary_screen);
         return (win.map(|w| w.hwnd), bounds.0, bounds.1, bounds.2, bounds.3);
@@ -417,7 +417,7 @@ pub fn capture_snippet_sized(
 
         if let Some(raw_path) = save_path.map(str::trim).filter(|s| !s.is_empty()) {
             let path: PathBuf = if raw_path.eq_ignore_ascii_case("auto") {
-                let dir = buadive_core::paths::config_root().join("BUADive-Computer").join("snippets");
+                let dir = wisperdive_core::paths::config_root().join("WisperDive-Computer").join("snippets");
                 let _ = std::fs::create_dir_all(&dir);
                 let ts = std::time::SystemTime::now()
                     .duration_since(std::time::UNIX_EPOCH)
