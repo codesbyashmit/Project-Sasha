@@ -88,7 +88,7 @@ impl Devices {
                         fs::File,
                         io::{Seek, Write},
                     };
-                    let mut file = File::from(memfd_create("buadive-keymap", MemfdFlags::CLOEXEC)?);
+                    let mut file = File::from(memfd_create("wisperdive-keymap", MemfdFlags::CLOEXEC)?);
                     let keymap = concat!(
                         r#"xkb_keymap {
  xkb_keycodes { include "evdev+aliases(qwerty)" };
@@ -133,7 +133,7 @@ pub(super) fn send(event: Event) -> Result<bool> {
         || (std::env::var_os("HYPRLAND_INSTANCE_SIGNATURE").is_none()
             && std::env::var_os("NIRI_SOCKET").is_none()
             && std::env::var_os("SWAYSOCK").is_none()
-            && std::env::var("BUADIVE_WLR").as_deref() != Ok("1"))
+            && std::env::var("WISPERDIVE_WLR").as_deref() != Ok("1"))
     {
         return Ok(false);
     }
