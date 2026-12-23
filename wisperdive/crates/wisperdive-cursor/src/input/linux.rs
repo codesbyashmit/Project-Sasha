@@ -117,9 +117,9 @@ fn check_target(expected: isize, x: i32, y: i32) -> Result<()> {
     require_access()?;
     if expected != 0 {
         let win =
-            buadive_uia::window_info(expected).ok_or_else(|| anyhow!("Target window closed"))?;
+            wisperdive_uia::window_info(expected).ok_or_else(|| anyhow!("Target window closed"))?;
         ensure!(
-            !buadive_uia::is_self_window(&win)
+            !wisperdive_uia::is_self_window(&win)
                 && (win.rect.is_empty() || win.rect.contains_point(x, y)),
             "Point outside target window"
         );
@@ -183,7 +183,7 @@ pub fn type_unicode_text(text: &str) -> Result<()> {
 pub fn manage_window_hwnd(hwnd: isize, action: WindowAction) -> Result<()> {
     require_access()?;
     ensure!(hwnd != 0, "Invalid window handle");
-    if let Some(keys) = buadive_uia::manage_window(hwnd, &format!("{action:?}"))? {
+    if let Some(keys) = wisperdive_uia::manage_window(hwnd, &format!("{action:?}"))? {
         ensure!(
             crate::screenshot::foreground_hwnd() == Some(hwnd),
             "Focus changed before window shortcut"
@@ -211,7 +211,7 @@ impl<F: Fn() -> bool> Watch<F> {
             bail!("{action} cancelled by user");
         }
         if self.app.is_some()
-            && buadive_uia::foreground_window()
+            && wisperdive_uia::foreground_window()
                 .map(|w| (w.hwnd >> 16) as i32)
                 .is_some_and(|front| Some(front) != self.app)
         {
@@ -246,16 +246,16 @@ impl Drop for RestorePointer {
     }
 }
 
-static TOUCH: buadive_core::linux::Worker =
-    buadive_core::linux::Worker::new(include_str!("touch.py"), 4);
+static TOUCH: wisperdive_core::linux::Worker =
+    wisperdive_core::linux::Worker::new(include_str!("touch.py"), 4);
 
 /// A touch contact is independent of the Wayland mouse. Prepare may wait for
 /// hotplug. If this future is cancelled during that wait no input is dispatched.
 pub async fn independent_tap(
-    window: &buadive_uia::WindowInfo, x: i32, y: i32, cancelled: impl Fn() -> bool,
+    window: &wisperdive_uia::WindowInfo, x: i32, y: i32, cancelled: impl Fn() -> bool,
 ) -> Result<()> {
     let r = window.rect;
-    ensure!(window.hwnd != 0 && window.is_foreground && !buadive_uia::is_self_window(window)
+    ensure!(window.hwnd != 0 && window.is_foreground && !wisperdive_uia::is_self_window(window)
         && r.contains_point(x, y), "Independent tap needs the active window");
     require_access()?;
     ensure!(!cancelled(), "Cancelled by user");
@@ -272,13 +272,13 @@ pub async fn independent_tap(
 /// ticket. The caller must verify the live score and the centered BGRA crop
 /// (144x144) immediately before each commit, including the first contact.
 pub async fn independent_score_tap(
-    window: &buadive_uia::WindowInfo, x: i32, y: i32, address: &str,
+    window: &wisperdive_uia::WindowInfo, x: i32, y: i32, address: &str,
     wait_for_change: Option<u64>,
     confirm: impl FnOnce(u64, &[u8]) -> Result<bool>,
 ) -> Result<(String, bool)> {
     let r = window.rect;
     let radius = 180.min(x - r.left).min(r.right - x).min(y - r.top).min(r.bottom - y);
-    ensure!(window.hwnd != 0 && window.is_foreground && !buadive_uia::is_self_window(window)
+    ensure!(window.hwnd != 0 && window.is_foreground && !wisperdive_uia::is_self_window(window)
         && radius >= 96, "Game target outside the active window");
     require_access()?;
     let request = json!(["prepare", window.hwnd, window.title,
@@ -589,7 +589,7 @@ pub fn draw_paced(
 }
 
 pub fn foreground_window_rect() -> Option<(isize, i32, i32, i32, i32)> {
-    let win = buadive_uia::foreground_window()?;
+    let win = wisperdive_uia::foreground_window()?;
     let r = win.rect;
     (r.width() > 40 && r.height() > 40).then_some((win.hwnd, r.left, r.top, r.right, r.bottom))
 }
@@ -607,9 +607,9 @@ fn motion(dx: i32, dy: i32) -> Result<()> {
 fn isolated_desktop_input_and_capture() -> Result<()> {
     use crate::screenshot::*;
     use anyhow::Context;
-    let win = buadive_uia::foreground_window().context("missing sandbox")?;
+    let win = wisperdive_uia::foreground_window().context("missing sandbox")?;
     ensure!(
-        win.title == "BUADive Sandbox Target",
+        win.title == "WisperDive Sandbox Target",
         "Refusing to send input outside sandbox"
     );
     let image = capture_raw_bgra_frame(ScreenResolution::P240, ScreenshotScope::Screen)?;
