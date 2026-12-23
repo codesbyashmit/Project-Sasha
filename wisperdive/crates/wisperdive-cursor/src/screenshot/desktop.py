@@ -15,7 +15,7 @@ if not display:
 wayland = "Wayland" in type(display).__name__
 hypr = wayland and bool(os.getenv("HYPRLAND_INSTANCE_SIGNATURE"))
 niri = wayland and bool(os.getenv("NIRI_SOCKET"))
-direct = wayland and (hypr or niri or os.getenv("SWAYSOCK") or os.getenv("BUADIVE_WLR") == "1")
+direct = wayland and (hypr or niri or os.getenv("SWAYSOCK") or os.getenv("WISPERDIVE_WLR") == "1")
 portal = None
 xlib = None
 
