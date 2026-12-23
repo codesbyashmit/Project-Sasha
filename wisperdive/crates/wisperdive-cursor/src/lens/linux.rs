@@ -12,5 +12,5 @@ pub(super) fn monitor_at(x: i32, y: i32) -> MonitorBinding {
     }
 }
 pub(super) fn resolve_root_hwnd_at(x: i32, y: i32) -> Option<isize> {
-    buadive_uia::window_at(x, y).map(|p| p.0)
+    wisperdive_uia::window_at(x, y).map(|p| p.0)
 }
