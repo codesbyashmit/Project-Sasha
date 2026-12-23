@@ -1,5 +1,5 @@
 [package]
-name = "buadive-providers"
+name = "wisperdive-providers"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -7,7 +7,7 @@ license.workspace = true
 [dependencies]
 anyhow.workspace = true
 base64.workspace = true
-buadive-core.workspace = true
+wisperdive-core.workspace = true
 parking_lot.workspace = true
 reqwest.workspace = true
 serde.workspace = true
