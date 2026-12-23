@@ -1,6 +1,6 @@
 use crate::panel::{escape_down, monitor_at, pump_messages, Panel};
 use anyhow::Result;
-use buadive_core::SteeringHub;
+use wisperdive_core::SteeringHub;
 use fontdue::Font;
 use crate::typography::{inter, measure_text, draw_text as draw_text_premul};
 use std::sync::mpsc;
@@ -46,7 +46,7 @@ impl CursorAnimator {
 
         let worker = hub.clone();
         std::thread::Builder::new()
-            .name("buadive-cursor-overlay".into())
+            .name("wisperdive-cursor-overlay".into())
             .spawn(move || {
                 if let Err(e) = run_overlay_loop(rx, worker, human_override) {
                     tracing::warn!("Cursor overlay thread ended: {e:#}");
@@ -117,7 +117,7 @@ fn run_overlay_loop(
     _human_override: bool,
 ) -> Result<()> {
     let font = inter(true);
-    let panel = Panel::new("BUADiveCursorOverlayClass", "BUADive Cursor")?;
+    let panel = Panel::new("WisperDiveCursorOverlayClass", "WisperDive Cursor")?;
     let mut motion: Option<Motion> = None;
     let mut visible = false;
     let mut next_frame = Instant::now();
