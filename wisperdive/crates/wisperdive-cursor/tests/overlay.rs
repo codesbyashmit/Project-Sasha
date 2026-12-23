@@ -1,8 +1,8 @@
 //! Manual smoke test for the native overlay. Does not inject any mouse or keyboard input.
 #![cfg(windows)]
 
-use buadive_core::SteeringHub;
-use buadive_cursor::CursorAnimator;
+use wisperdive_core::SteeringHub;
+use wisperdive_cursor::CursorAnimator;
 use std::time::{Duration, Instant};
 use windows::Win32::Foundation::{BOOL, HWND, LPARAM, RECT};
 use windows::Win32::UI::WindowsAndMessaging::{
@@ -15,7 +15,7 @@ unsafe extern "system" fn find_overlay(hwnd: HWND, data: LPARAM) -> BOOL {
     if pid == std::process::id() {
         let mut name = [0u16; 64];
         let len = unsafe { GetClassNameW(hwnd, &mut name) } as usize;
-        if String::from_utf16_lossy(&name[..len]) == "BUADiveCursorOverlayClass" {
+        if String::from_utf16_lossy(&name[..len]) == "WisperDiveCursorOverlayClass" {
             // EnumWindows runs synchronously while the caller owns this slot.
             unsafe { *(data.0 as *mut HWND) = hwnd };
             return BOOL(0);
