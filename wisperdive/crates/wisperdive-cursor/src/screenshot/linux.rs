@@ -1,15 +1,15 @@
 use anyhow::{Result, ensure};
-use buadive_core::linux::Worker;
+use wisperdive_core::linux::Worker;
 use serde_json::json;
 
 type Bounds = (i32, i32, i32, i32);
 pub(crate) static DESKTOP: Worker = Worker::new(include_str!("desktop.py"), 65);
 
 pub(crate) fn foreground_hwnd() -> Option<isize> {
-    buadive_uia::foreground_window().map(|w| w.hwnd)
+    wisperdive_uia::foreground_window().map(|w| w.hwnd)
 }
 pub(crate) fn window_rect(hwnd: isize) -> Option<Bounds> {
-    let r = buadive_uia::window_info(hwnd)?.rect;
+    let r = wisperdive_uia::window_info(hwnd)?.rect;
     (!r.is_empty()).then_some((r.left, r.top, r.width(), r.height()))
 }
 pub(crate) fn display_at(x: i32, y: i32) -> Option<Bounds> {
