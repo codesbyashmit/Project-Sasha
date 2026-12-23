@@ -12,7 +12,7 @@ import time
 EV_KEY, EV_ABS, BTN_TOUCH = 1, 3, 330
 ABS_X, ABS_Y, SLOT, MT_X, MT_Y, TRACKING_ID = 0, 1, 47, 53, 54, 57
 MAX = 65535
-NAME = f"buadive-touch-{os.getpid()}"
+NAME = f"wisperdive-touch-{os.getpid()}"
 
 
 class Touch:
@@ -165,7 +165,7 @@ def position(win, monitors, clients, layers, output, x, y):
     for level in ("2", "3"):
         for layer in levels.get(level, []):
             if (
-                layer["namespace"] != "buadive"
+                layer["namespace"] != "wisperdive"
                 and layer.get("alpha", 1) > 0
                 and inside(x, y, *(layer[k] for k in ("x", "y", "w", "h")))
             ):
