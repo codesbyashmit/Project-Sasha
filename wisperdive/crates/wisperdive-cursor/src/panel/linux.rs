@@ -26,7 +26,7 @@ impl Panel {
         interactive: bool,
         on_event: impl Fn(&str) + Send + 'static,
     ) -> Result<Self> {
-        let mut child = buadive_core::linux::python(include_str!("panel.py"))
+        let mut child = wisperdive_core::linux::python(include_str!("panel.py"))
             .arg(title)
             .arg(if interactive { "notch" } else { "overlay" })
             .stdin(Stdio::piped())
