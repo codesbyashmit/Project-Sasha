@@ -644,7 +644,7 @@ pub fn validate_tool_schema(tool: &str, args: &Value) -> Result<(), String> {
             }
         }
         "app_control" => {
-            if args.get("action").and_then(|v| v.as_str()).and_then(buadive_core::AppCommand::from_id).is_none() {
+            if args.get("action").and_then(|v| v.as_str()).and_then(wisperdive_core::AppCommand::from_id).is_none() {
                 return Err("app_control requires action stop_listening, hide_notch, show_notch or open_window".into());
             }
         }
@@ -732,7 +732,7 @@ const CONSEQUENTIAL_PREFIXES: &[&str] = &[
 /// Whether a control with this label sends, publishes, buys or deletes something.
 pub fn is_consequential_label(label: &str) -> bool {
     // Romanian labels appear with and without diacritics. Other languages keep theirs.
-    let low = buadive_core::romanian::fold(label);
+    let low = wisperdive_core::romanian::fold(label);
     // "Delete…" and "🗑 Delete"
     let low = low.trim_matches(|c: char| !c.is_alphanumeric());
     // These reorder shapes in drawing apps.
@@ -747,7 +747,7 @@ pub fn is_consequential_label(label: &str) -> bool {
 
 /// Whether Enter in a text box with this label sends a message or comment.
 pub fn is_message_field(label: &str) -> bool {
-    let low = buadive_core::romanian::fold(label);
+    let low = wisperdive_core::romanian::fold(label);
     ["message", "comment", "reply", "wiadomoś", "komentarz", "odpowied", "mesaj", "comentari", "raspun"]
         .iter().any(|w| low.contains(w))
         && !["search", "szukaj", "cauta"].iter().any(|w| low.contains(w))
