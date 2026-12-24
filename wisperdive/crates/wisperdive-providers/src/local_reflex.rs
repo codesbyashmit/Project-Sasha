@@ -52,9 +52,9 @@ impl LocalReflexStatus {
     }
 }
 
-/// Returns `%LOCALAPPDATA%\BUADive-Computer\reflex-pack` (or platform equivalent).
+/// Returns `%LOCALAPPDATA%\WisperDive-Computer\reflex-pack` (or platform equivalent).
 pub fn reflex_pack_dir() -> Option<PathBuf> {
-    Some(buadive_core::paths::local_data_root()?.join("BUADive-Computer").join("reflex-pack"))
+    Some(wisperdive_core::paths::local_data_root()?.join("WisperDive-Computer").join("reflex-pack"))
 }
 
 pub fn discover_local_reflex() -> LocalReflexStatus {
@@ -70,7 +70,7 @@ pub fn discover_local_reflex() -> LocalReflexStatus {
     let mut model_path = None;
     let mut model_size_mb = 0;
 
-    if let Ok(env_p) = std::env::var("BUADIVE_REFLEX_MODEL") {
+    if let Ok(env_p) = std::env::var("WISPERDIVE_REFLEX_MODEL") {
         let p = PathBuf::from(env_p.trim());
         if p.is_file() {
             model_size_mb = std::fs::metadata(&p).map(|m| m.len() / (1024 * 1024)).unwrap_or(0);
@@ -184,7 +184,7 @@ impl LocalReflexClient {
         let threads = std::thread::available_parallelism()
             .map(|n| (n.get() / 2).clamp(2, 8))
             .unwrap_or(4);
-        let ngl = std::env::var("BUADIVE_LOCAL_NGL").unwrap_or_else(|_| "0".into());
+        let ngl = std::env::var("WISPERDIVE_LOCAL_NGL").unwrap_or_else(|_| "0".into());
 
         let mut cmd = Command::new(&exe);
         cmd.args([
