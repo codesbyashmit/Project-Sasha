@@ -1,4 +1,4 @@
-use buadive_core::{ByokConfig, ProviderKind, ReasoningEffort};
+use wisperdive_core::{ByokConfig, ProviderKind, ReasoningEffort};
 use parking_lot::Mutex;
 use std::collections::HashMap;
 use std::future::Future;
