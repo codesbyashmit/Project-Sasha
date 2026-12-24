@@ -1,6 +1,6 @@
 use crate::{discovery::resolve_executable, types::TurnRequest};
 use anyhow::{anyhow, ensure, Context, Result};
-use buadive_core::ByokConfig;
+use wisperdive_core::ByokConfig;
 use serde_json::{json, Value};
 use std::{process::Stdio, time::Duration};
 use tokio::{io::AsyncWriteExt, process::Command, time::timeout};
@@ -82,7 +82,7 @@ async fn invoke(config: &ByokConfig, mut request: Value) -> Result<String> {
         let output = child.wait_with_output().await?;
         if output.status.code() == Some(2) {
             return Err(anyhow!(
-                "Install @codebuff/sdk in ~/.buadive/freebuff (see README)"
+                "Install @codebuff/sdk in ~/.wisperdive/freebuff (see README)"
             ));
         }
         ensure!(
