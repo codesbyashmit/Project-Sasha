@@ -1,5 +1,5 @@
-use buadive_core::{ByokConfig, ProviderKind, ReasoningEffort};
-use buadive_providers::{ProviderEngine, TurnRequest};
+use wisperdive_core::{ByokConfig, ProviderKind, ReasoningEffort};
+use wisperdive_providers::{ProviderEngine, TurnRequest};
 use std::time::Instant;
 
 /// Real-world live benchmark against the user's authenticated `agy acp` (`gemini-helium low`).
