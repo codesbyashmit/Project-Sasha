@@ -1,7 +1,7 @@
 use crate::discovery::{account_env, command_for_provider, resolve_executable, spawn_cli_command};
 use crate::types::{ChatImage, TurnDelta, TurnRequest, TurnResponse};
 use anyhow::{anyhow, Context, Result};
-use buadive_core::{ProviderKind, ReasoningEffort};
+use wisperdive_core::{ProviderKind, ReasoningEffort};
 use serde_json::{json, Value};
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -55,7 +55,7 @@ fn warm_thread_drops_unbound_and_previous_turn_events() {
 /// Persistent warm JSON-RPC 2.0 client for `codex app-server --listen stdio://`.
 /// Eliminates cold `codex exec` process spawns (~6-10s/turn), preserves OpenAI prompt KV-cache
 /// across turns on a persistent thread, overrides Codex's heavy coding base instructions with
-/// BUA Dive's compact `SYSTEM_PROMPT`, streams live deltas, and supports instant `turn/interrupt`.
+/// WisperDive's compact `SYSTEM_PROMPT`, streams live deltas, and supports instant `turn/interrupt`.
 pub struct WarmCodexClient {
     pub(crate) isolated: bool,
     cwd: PathBuf,
@@ -136,7 +136,7 @@ impl WarmCodexClient {
         let cmd_name = command_for_provider(&ProviderKind::Codex);
         let exe = resolve_executable(cmd_name)
             .ok_or_else(|| anyhow!("CLI '{}' not found in PATH", cmd_name))?;
-        let cwd = std::env::temp_dir().join("buadive-codex-cwd");
+        let cwd = std::env::temp_dir().join("wisperdive-codex-cwd");
         let _ = std::fs::create_dir_all(&cwd);
 
         let mut cmd = spawn_cli_command(&exe, args);
@@ -390,7 +390,7 @@ impl WarmCodexClient {
                 "initialize",
                 json!({
                     "clientInfo": {
-                        "name": "BUADive-Computer",
+                        "name": "WisperDive-Computer",
                         "version": "0.2.0"
                     }
                 }),
@@ -791,7 +791,7 @@ fn codex_reasoning_summary(effort: ReasoningEffort) -> &'static str {
 }
 
 fn codex_base_instructions(system_prompt: &str) -> String {
-    let contract = format!("Produce ONLY one raw JSON object for the external BUA Dive {} desktop runner. BUA Dive executes all desktop actions after you respond. Never invoke built-in shell, file, patch, or MCP tools.", buadive_core::paths::OS);
+    let contract = format!("Produce ONLY one raw JSON object for the external WisperDive {} desktop runner. WisperDive executes all desktop actions after you respond. Never invoke built-in shell, file, patch, or MCP tools.", wisperdive_core::paths::OS);
     if system_prompt.trim().is_empty() {
         contract
     } else {
@@ -840,7 +840,7 @@ fn build_server_request_reply(req_id: &Value, method: &str) -> Value {
                 "result": {
                     "contentItems": [{
                         "type": "input_text",
-                        "text": "Built-in CLI tools are disabled. Return ONLY one raw JSON object for BUA Dive."
+                        "text": "Built-in CLI tools are disabled. Return ONLY one raw JSON object for WisperDive."
                     }],
                     "success": false
                 }
@@ -850,7 +850,7 @@ fn build_server_request_reply(req_id: &Value, method: &str) -> Value {
             "id": req_id,
             "error": {
                 "code": -32601,
-                "message": "Unsupported server request in BUA Dive desktop planner"
+                "message": "Unsupported server request in WisperDive desktop planner"
             }
         }),
     }
