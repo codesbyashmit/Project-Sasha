@@ -1,7 +1,7 @@
 use crate::discovery::{account_env, command_for_provider, resolve_executable, spawn_cli_command};
 use crate::types::{ChatImage, TurnDelta, TurnRequest, TurnResponse};
 use anyhow::{anyhow, Context, Result};
-use buadive_core::{ProviderKind, ReasoningEffort};
+use wisperdive_core::{ProviderKind, ReasoningEffort};
 use serde_json::{json, Value};
 use std::path::PathBuf;
 use std::process::Stdio;
@@ -14,7 +14,7 @@ use tokio::sync::{mpsc, oneshot, Mutex};
 /// Shell-safe single-line base system prompt (no quotes/pipes/newlines so Windows `cmd.exe`
 /// `.cmd` shims pass it verbatim while replacing Claude Code's heavy coding prompt).
 pub(crate) fn compact_base_prompt() -> String {
-    format!("You are BUA Dive, a fast {} desktop automation planner. Reply only with one raw JSON object. Never call built-in CLI tools.", buadive_core::paths::OS)
+    format!("You are WisperDive, a fast {} desktop automation planner. Reply only with one raw JSON object. Never call built-in CLI tools.", wisperdive_core::paths::OS)
 }
 
 /// Matches the harness, which starts a new session after this many turns.
@@ -52,7 +52,7 @@ impl LiveClaudeProcess {
         model: &str,
         effort: ReasoningEffort,
     ) -> Result<Self> {
-        let cwd = std::env::temp_dir().join("buadive-claude-cwd");
+        let cwd = std::env::temp_dir().join("wisperdive-claude-cwd");
         let _ = std::fs::create_dir_all(&cwd);
 
         let exe = &client.exe;
@@ -620,7 +620,7 @@ mod tests {
     #[cfg(target_os = "linux")]
     #[tokio::test]
     async fn linux_isolation_applies_to_standby_and_replacement_processes() {
-        let dir = std::env::temp_dir().join(format!("buadive-claude-{}", uuid::Uuid::new_v4()));
+        let dir = std::env::temp_dir().join(format!("wisperdive-claude-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir_all(&dir).unwrap();
         let script = dir.join("mock_claude.py");
         std::fs::write(&script, r#"import json, sys
@@ -657,7 +657,7 @@ for line in sys.stdin:
     #[tokio::test]
     async fn persistent_warm_claude_reuses_process_streams_deltas_and_caches_system_prompt() {
         // Spawn a mock Python script speaking Claude Code's exact stream-json NDJSON protocol
-        let dir = std::env::temp_dir().join(format!("buadive-mock-claude-{}", uuid::Uuid::new_v4()));
+        let dir = std::env::temp_dir().join(format!("wisperdive-mock-claude-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir_all(&dir).unwrap();
         let py_script = dir.join("mock_claude.py");
         std::fs::write(
@@ -745,7 +745,7 @@ for line in sys.stdin:
     /// Correcting the user's request mid-turn kills the process that holds the conversation.
     #[tokio::test]
     async fn a_cancelled_turn_does_not_lose_the_earlier_steps() {
-        let dir = std::env::temp_dir().join(format!("buadive-mock-claude-{}", uuid::Uuid::new_v4()));
+        let dir = std::env::temp_dir().join(format!("wisperdive-mock-claude-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir_all(&dir).unwrap();
         let script = dir.join("mock_claude.py");
         // Replies with everything it was sent, except to a prompt containing HANG.
