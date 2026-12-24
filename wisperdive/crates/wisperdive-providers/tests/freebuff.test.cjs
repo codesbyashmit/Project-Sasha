@@ -26,7 +26,7 @@ test('Codebuff SDK sends the planner prompt and screenshot, and returns assistan
       default: return Response.json({})
     }
   })
-  const { CodebuffClient } = require(path.join(os.homedir(), '.buadive', 'freebuff', 'node_modules', '@codebuff', 'sdk'))
+  const { CodebuffClient } = require(path.join(os.homedir(), '.wisperdive', 'freebuff', 'node_modules', '@codebuff', 'sdk'))
   const reply = await plan(CodebuffClient, {
     key: 'dummy', model: 'google/gemini-3.1-flash-lite', system: 'Planner instructions',
     history: [['previous request', 'answer']], prompt: 'current request',
