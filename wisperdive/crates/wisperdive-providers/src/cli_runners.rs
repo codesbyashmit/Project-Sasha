@@ -1,7 +1,7 @@
 use crate::discovery::{account_env, command_for_provider, resolve_executable, spawn_cli_command};
 use crate::types::{TurnDelta, TurnRequest, TurnResponse};
 use anyhow::{anyhow, Context, Result};
-use buadive_core::{ByokConfig, ProviderKind, ReasoningEffort};
+use wisperdive_core::{ByokConfig, ProviderKind, ReasoningEffort};
 use base64::Engine;
 use serde_json::{json, Value};
 use std::process::Stdio;
@@ -45,7 +45,7 @@ pub async fn run_cli_turn_with_opts(
     let exe = resolve_executable(cmd_name)
         .ok_or_else(|| anyhow!("CLI '{}' not found in PATH", cmd_name))?;
 
-    let workdir = std::env::temp_dir().join(format!("buadive-cli-{}", uuid::Uuid::new_v4()));
+    let workdir = std::env::temp_dir().join(format!("wisperdive-cli-{}", uuid::Uuid::new_v4()));
     std::fs::create_dir_all(&workdir)?;
     // Also dispose of temporary screen captures when a steer drops this future.
     struct Scratch(std::path::PathBuf);
@@ -61,7 +61,7 @@ pub async fn run_cli_turn_with_opts(
     };
 
     let combined_prompt = if matches!(kind, ProviderKind::Codex) {
-        format!("Produce the JSON input for a separate {} program. Its actions are implemented by BUA Dive after you respond. Do not call CLI tools.\n{combined_prompt}", buadive_core::paths::OS)
+        format!("Produce the JSON input for a separate {} program. Its actions are implemented by WisperDive after you respond. Do not call CLI tools.\n{combined_prompt}", wisperdive_core::paths::OS)
     } else {
         combined_prompt
     };
