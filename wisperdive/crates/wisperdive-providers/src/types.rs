@@ -1,5 +1,5 @@
 use crate::cli_version::OutdatedCli;
-use buadive_core::{ProviderKind, ReasoningEffort};
+use wisperdive_core::{ProviderKind, ReasoningEffort};
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
