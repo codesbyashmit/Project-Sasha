@@ -1,6 +1,6 @@
 use crate::types::{TurnDelta, TurnRequest, TurnResponse};
 use anyhow::{anyhow, Result};
-use buadive_core::{ByokConfig, ProviderKind, ReasoningEffort};
+use wisperdive_core::{ByokConfig, ProviderKind, ReasoningEffort};
 use serde_json::{json, Value};
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -1517,7 +1517,7 @@ mod tests {
 
     #[tokio::test]
     async fn byok_errors_preserve_provider_reason_for_diagnosis_and_redact_keys() {
-        use buadive_core::{diagnose_provider_error, FailureDiagnosis, NetworkSnapshot, NetworkStatus};
+        use wisperdive_core::{diagnose_provider_error, FailureDiagnosis, NetworkSnapshot, NetworkStatus};
 
         let healthy = NetworkSnapshot {
             status: NetworkStatus::Healthy { rtt_ms: 25 },
