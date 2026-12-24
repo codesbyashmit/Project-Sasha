@@ -1,7 +1,7 @@
 use crate::discovery::{account_env, command_for_provider, resolve_executable, spawn_cli_command};
 use crate::types::{TurnDelta, TurnRequest, TurnResponse};
 use anyhow::{anyhow, Context, Result};
-use buadive_core::{ProviderKind, ReasoningEffort};
+use wisperdive_core::{ProviderKind, ReasoningEffort};
 use serde_json::{json, Value};
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -48,7 +48,7 @@ impl WarmAcpClient {
         let cmd_name = command_for_provider(&kind);
         let exe = resolve_executable(cmd_name)
             .ok_or_else(|| anyhow!("CLI '{}' not found in PATH", cmd_name))?;
-        let cwd = std::env::temp_dir().join("buadive-acp-cwd");
+        let cwd = std::env::temp_dir().join("wisperdive-acp-cwd");
         let _ = std::fs::create_dir_all(&cwd);
 
         let mut cmd = spawn_cli_command(&exe, &["acp"]);
@@ -223,7 +223,7 @@ impl WarmAcpClient {
                 json!({
                     "protocolVersion": 1,
                     "clientCapabilities": { "fs": { "readTextFile": false, "writeTextFile": false } },
-                    "clientInfo": { "name": "BUADive-Computer", "title": "BUADive-Computer", "version": "0.1.0" }
+                    "clientInfo": { "name": "WisperDive-Computer", "title": "WisperDive-Computer", "version": "0.1.0" }
                 }),
                 Duration::from_secs(15),
             )
