@@ -1,5 +1,5 @@
-use buadive_core::{AppConfig, ProviderKind};
-use buadive_providers::{ProviderEngine, TurnRequest};
+use wisperdive_core::{AppConfig, ProviderKind};
+use wisperdive_providers::{ProviderEngine, TurnRequest};
 use std::time::Instant;
 
 /// Separate service latency from desktop inspection and tool execution.
@@ -48,13 +48,13 @@ async fn text_only_latency() -> anyhow::Result<()> {
 #[tokio::test]
 #[ignore = "Runs one compact warm planning turn per tested subscription model"]
 async fn warm_model_shootout() -> anyhow::Result<()> {
-    use buadive_core::ReasoningEffort;
+    use wisperdive_core::ReasoningEffort;
     let cfg = AppConfig::load();
     let engine = ProviderEngine::new();
     let sys = r#"You plan actions for a Windows UI Automation renderer. Output one JSON object only. No external tools or shell. Batch independent actions in order:
 {"thought":"short plan","steps":[{"tool":"click","args":{"id":"e1"}}]}
 Available tools: type_text {id,text,clear,press_enter}, click {id}, toggle {id}, done {summary}."#;
-    let prompt = r#"GOAL: Type 'BUADive' into the edit box, click Submit Query, toggle Enable Turbo, and click Increment Counter, then call done.
+    let prompt = r#"GOAL: Type 'WisperDive' into the edit box, click Submit Query, toggle Enable Turbo, and click Increment Counter, then call done.
 UI:
 e2 edit "" @(180,95) [val]
 e3 btn "Submit Query" @(350,95) [inv]
@@ -104,9 +104,9 @@ e5 btn "Increment Counter" @(310,145) [inv]"#;
         match engine.send_turn(prov, cfg.api(), &req, None).await {
             Ok(resp) => {
                 let ms = t0.elapsed().as_millis();
-                let parsed = buadive_providers::extract_decision(&resp.raw_text);
+                let parsed = wisperdive_providers::extract_decision(&resp.raw_text);
                 let step_cnt = match &parsed {
-                    Ok(buadive_providers::AgentDecision::Steps { steps, .. }) => steps.len(),
+                    Ok(wisperdive_providers::AgentDecision::Steps { steps, .. }) => steps.len(),
                     Ok(_) => 1,
                     Err(_) => 0,
                 };
