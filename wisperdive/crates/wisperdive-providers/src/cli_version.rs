@@ -1,6 +1,6 @@
-//! Detects vendor CLIs that are too old for the commands BUA Dive runs.
+//! Detects vendor CLIs that are too old for the commands WisperDive runs.
 use crate::discovery::{account_env, spawn_cli_command};
-use buadive_core::ProviderKind;
+use wisperdive_core::ProviderKind;
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
@@ -18,7 +18,7 @@ pub struct OutdatedCli {
 impl OutdatedCli {
     pub fn message(&self, name: &str) -> String {
         format!(
-            "{name} CLI {} is too old. BUA Dive needs {} or later. To update, run: {}",
+            "{name} CLI {} is too old. WisperDive needs {} or later. To update, run: {}",
             self.installed, self.required, self.update_command
         )
     }
@@ -223,7 +223,7 @@ mod tests {
             (ProviderKind::Codex, "codex", "@openai/codex", "0.1.2504161551", "0.100.0", "codex-cli 0.180.0"),
             (ProviderKind::Claude, "claude", "@anthropic-ai/claude-code", "0.2.9", "2.1.41", "2.1.322 '(Claude Code)'"),
         ] {
-            let made = std::env::temp_dir().join(format!("buadive-{name}-{}", uuid::Uuid::new_v4()));
+            let made = std::env::temp_dir().join(format!("wisperdive-{name}-{}", uuid::Uuid::new_v4()));
             std::fs::create_dir_all(&made).unwrap();
             let root = made.canonicalize().unwrap();
             let files = root.join("lib/node_modules").join(package);
