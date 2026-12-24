@@ -6,7 +6,7 @@ const path = require('node:path')
 async function plan(Client, request, cwd) {
   const agent = {
     id: 'bua-planner',
-    displayName: 'BUA Dive planner',
+    displayName: 'WisperDive planner',
     model: request.model,
     systemPrompt: request.system,
     toolNames: [],
@@ -32,9 +32,9 @@ async function plan(Client, request, cwd) {
 
 async function main() {
   const request = JSON.parse(fs.readFileSync(0, 'utf8'))
-  const sdk = path.join(os.homedir(), '.buadive', 'freebuff', 'node_modules', '@codebuff', 'sdk')
+  const sdk = path.join(os.homedir(), '.wisperdive', 'freebuff', 'node_modules', '@codebuff', 'sdk')
   if (!fs.existsSync(sdk)) process.exit(2)
-  const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'buadive-sdk-'))
+  const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'wisperdive-sdk-'))
   try {
     process.chdir(cwd)
     const { CodebuffClient } = require(sdk)
