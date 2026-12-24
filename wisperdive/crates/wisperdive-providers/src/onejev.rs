@@ -74,20 +74,20 @@ impl OneJevStatus {
     }
 }
 
-/// Returns `%LOCALAPPDATA%\BUADive-Computer\vision-pack` (unified 4-mode `Dive-Vision-0.8B`).
+/// Returns `%LOCALAPPDATA%\WisperDive-Computer\vision-pack` (unified 4-mode `Dive-Vision-0.8B`).
 pub fn vision_pack_dir() -> Option<PathBuf> {
     Some(
-        buadive_core::paths::local_data_root()?
-            .join("BUADive-Computer")
+        wisperdive_core::paths::local_data_root()?
+            .join("WisperDive-Computer")
             .join("vision-pack"),
     )
 }
 
-/// Returns `%LOCALAPPDATA%\BUADive-Computer\onejev-pack` (or platform equivalent).
+/// Returns `%LOCALAPPDATA%\WisperDive-Computer\onejev-pack` (or platform equivalent).
 pub fn onejev_pack_dir() -> Option<PathBuf> {
     Some(
-        buadive_core::paths::local_data_root()?
-            .join("BUADive-Computer")
+        wisperdive_core::paths::local_data_root()?
+            .join("WisperDive-Computer")
             .join("onejev-pack"),
     )
 }
@@ -95,7 +95,7 @@ pub fn onejev_pack_dir() -> Option<PathBuf> {
 /// Discovers the unified 4-mode `Dive-Vision-0.8B` local pack (`vision-pack/` or env overrides).
 pub fn discover_dive_vision() -> OneJevStatus {
     let dir = vision_pack_dir();
-    let model_path = std::env::var("BUADIVE_VISION_MODEL")
+    let model_path = std::env::var("WISPERDIVE_VISION_MODEL")
         .ok()
         .map(PathBuf::from)
         .filter(|p| p.is_file())
@@ -110,7 +110,7 @@ pub fn discover_dive_vision() -> OneJevStatus {
             .map(|n| d.join(n))
             .find(|p| p.is_file())
         });
-    let mmproj_path = std::env::var("BUADIVE_VISION_MMPROJ")
+    let mmproj_path = std::env::var("WISPERDIVE_VISION_MMPROJ")
         .ok()
         .map(PathBuf::from)
         .filter(|p| p.is_file())
@@ -153,7 +153,7 @@ pub fn discover_onejev() -> OneJevStatus {
         return unified;
     }
     let dir = onejev_pack_dir();
-    let model_path = std::env::var("BUADIVE_ONEJEV_MODEL")
+    let model_path = std::env::var("WISPERDIVE_ONEJEV_MODEL")
         .ok()
         .map(PathBuf::from)
         .filter(|p| p.is_file())
@@ -164,7 +164,7 @@ pub fn discover_onejev() -> OneJevStatus {
                 .map(|n| d.join(n))
                 .find(|p| p.is_file())
         });
-    let mmproj_path = std::env::var("BUADIVE_ONEJEV_MMPROJ")
+    let mmproj_path = std::env::var("WISPERDIVE_ONEJEV_MMPROJ")
         .ok()
         .map(PathBuf::from)
         .filter(|p| p.is_file())
@@ -275,7 +275,7 @@ impl OneJevClient {
         let threads = std::thread::available_parallelism()
             .map(|n| (n.get() / 2).clamp(2, 8))
             .unwrap_or(4);
-        let ngl = std::env::var("BUADIVE_LOCAL_NGL").unwrap_or_else(|_| "99".into());
+        let ngl = std::env::var("WISPERDIVE_LOCAL_NGL").unwrap_or_else(|_| "99".into());
         let max_img_tokens = if status.is_unified_vision { "384" } else { "1024" };
 
         let mut args = vec![
