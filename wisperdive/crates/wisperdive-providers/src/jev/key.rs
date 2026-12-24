@@ -17,7 +17,7 @@ use std::{
 const MAX_KEY_BYTES: usize = 4096;
 
 static KEYS: LazyLock<Mutex<Keys>> = LazyLock::new(|| {
-    let path = buadive_core::AppConfig::config_path().with_file_name("jev.key");
+    let path = wisperdive_core::AppConfig::config_path().with_file_name("jev.key");
     Mutex::new(Keys::load(
         path,
         std::env::var("TYPESAFE_API_KEY").ok().as_deref(),
@@ -195,7 +195,7 @@ mod tests {
 
     // Inject both the location and the environment. Never initialize KEYS here.
     fn fixture(test: impl FnOnce(&Path)) {
-        let dir = std::env::temp_dir().join(format!("buadive-jev-{}", uuid::Uuid::new_v4()));
+        let dir = std::env::temp_dir().join(format!("wisperdive-jev-{}", uuid::Uuid::new_v4()));
         fs::DirBuilder::new().mode(0o700).create(&dir).unwrap();
         test(&dir.join("app/jev.key"));
         fs::remove_dir_all(dir).unwrap();
