@@ -1,6 +1,6 @@
 use crate::cli_version::{CliVersion, OutdatedCli, check_version};
 use crate::types::{ModelInfo, ProviderStatus};
-use buadive_core::ProviderKind;
+use wisperdive_core::ProviderKind;
 use serde_json::{json, Value};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -50,7 +50,7 @@ pub fn account_env(kind: &ProviderKind, id: Option<uuid::Uuid>) -> anyhow::Resul
         ProviderKind::Antigravity => "GEMINI_HOME",
         _ => anyhow::bail!("This CLI does not support separate account directories"),
     };
-    let dir = buadive_core::AppConfig::config_path().with_file_name("accounts")
+    let dir = wisperdive_core::AppConfig::config_path().with_file_name("accounts")
         .join(kind.id()).join(id.to_string());
     std::fs::create_dir_all(&dir)?;
     env.retain(|name, _| ![var, "OPENAI_API_KEY", "CODEX_API_KEY", "ANTHROPIC_API_KEY",
@@ -320,7 +320,7 @@ fn install_dirs() -> Vec<PathBuf> {
 #[cfg(not(windows))]
 fn install_dirs() -> Vec<PathBuf> {
     let mut dirs: Vec<PathBuf> = vec!["/opt/homebrew/bin".into(), "/usr/local/bin".into()];
-    let Some(home) = buadive_core::paths::home_dir() else { return dirs };
+    let Some(home) = wisperdive_core::paths::home_dir() else { return dirs };
     dirs.extend(
         [".gemini/bin", ".local/bin", ".grok/bin", ".opencode/bin", ".bun/bin", ".volta/bin", ".npm-global/bin"]
             .map(|dir| home.join(dir)),
@@ -396,7 +396,7 @@ pub async fn login_info(kind: &ProviderKind, path: &Path, id: Option<uuid::Uuid>
 /// `known` is the last confirmed outdated version. It stands until this check confirms another one,
 /// so a CLI that cannot answer halfway through an update is not taken for a supported one.
 pub async fn discover_provider(kind: ProviderKind, live_discover: bool, known: Option<OutdatedCli>) -> ProviderStatus {
-    let id = buadive_core::AppConfig::load().account_id(&kind);
+    let id = wisperdive_core::AppConfig::load().account_id(&kind);
     let exe = resolve_executable(command_for_provider(&kind));
     account_status(kind, exe, live_discover, id, known).await
 }
@@ -468,7 +468,7 @@ async fn account_status(
 
 /// `last` is the previous result, or empty on first discovery. See `discover_provider`.
 pub async fn probe_all_providers(live_discover: bool, last: &[ProviderStatus]) -> Vec<ProviderStatus> {
-    let cfg = buadive_core::AppConfig::load();
+    let cfg = wisperdive_core::AppConfig::load();
     let mut handles = Vec::new();
     for kind in ProviderKind::all().iter().cloned() {
         let id = cfg.account_id(&kind);
@@ -518,7 +518,7 @@ async fn probe_acp_models(kind: &ProviderKind, exe: &Path, id: Option<uuid::Uuid
         send_rpc(&mut stdin, 1, "initialize", json!({
             "protocolVersion": 1,
             "clientCapabilities": { "fs": { "readTextFile": false, "writeTextFile": false } },
-            "clientInfo": { "name": "BUADive-Computer", "title": "BUADive-Computer", "version": "0.1.0" }
+            "clientInfo": { "name": "WisperDive-Computer", "title": "WisperDive-Computer", "version": "0.1.0" }
         })).await?;
         let _ = read_rpc_response(&mut lines, 1).await?;
 
@@ -547,7 +547,7 @@ async fn probe_acp_models(kind: &ProviderKind, exe: &Path, id: Option<uuid::Uuid
 /// Parses ACP `session/new` into clean base model families (e.g. `gemini-helium` -> `"Gemini Helium"`)
 /// paired with their exact supported reasoning effort levels (no duplicate `-low`/`-high` model entries!).
 /// Reads the user's configured / favorite / recently-used OpenCode models from
-/// `~/.config/opencode/opencode.json` and `~/.local/state/opencode/model.json` so BUA Dive
+/// `~/.config/opencode/opencode.json` and `~/.local/state/opencode/model.json` so WisperDive
 /// starts on the same model the user actually uses in OpenCode instead of anonymous free-tier
 /// defaults that hit `provider.free-limit`.
 pub fn read_opencode_preferred_models() -> Vec<String> {
@@ -774,7 +774,7 @@ async fn probe_codex_models(exe: &Path, id: Option<uuid::Uuid>) -> Result<Option
     let mut lines = BufReader::new(stdout).lines();
 
     let res = tokio::time::timeout(Duration::from_secs(10), async {
-        let init_line = json!({"id": 1, "method": "initialize", "params": {"clientInfo": {"name": "buadive", "version": "0.1.0"}}});
+        let init_line = json!({"id": 1, "method": "initialize", "params": {"clientInfo": {"name": "wisperdive", "version": "0.1.0"}}});
         stdin.write_all(format!("{}\n", init_line).as_bytes()).await?;
         stdin.flush().await?;
         let _ = read_rpc_response(&mut lines, 1).await?;
@@ -883,7 +883,7 @@ mod tests {
     #[tokio::test]
     async fn known_outdated_cli_stays_flagged_until_a_supported_version_is_confirmed() {
         use std::os::unix::fs::PermissionsExt;
-        let root = std::env::temp_dir().join(format!("buadive-recheck-{}", uuid::Uuid::new_v4()));
+        let root = std::env::temp_dir().join(format!("wisperdive-recheck-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir(&root).unwrap();
         let (cli, reply, calls) = (root.join("agy"), root.join("reply"), root.join("calls"));
         std::fs::write(&cli, format!("#!/bin/sh\necho \"$*\" >> '{}'\n. '{}'\n", calls.display(), reply.display())).unwrap();
@@ -928,7 +928,7 @@ mod tests {
     #[cfg(not(windows))]
     #[test]
     fn finds_executables_only_and_gives_launchers_a_full_path() {
-        let dir = std::env::temp_dir().join(format!("buadive-bin-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("wisperdive-bin-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let file = dir.join("opencode");
         std::fs::write(&file, "#!/bin/sh\n").unwrap();
@@ -942,7 +942,7 @@ mod tests {
     #[cfg(windows)]
     #[test]
     fn skips_opencode_placeholder_and_its_npm_launchers() {
-        let dir = std::env::temp_dir().join(format!("buadive-shim-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("wisperdive-shim-{}", std::process::id()));
         let exe = dir.join(r"node_modules\@opencode\cli\bin\opencode.exe");
         std::fs::create_dir_all(exe.parent().unwrap()).unwrap();
         let shim = dir.join("opencode.cmd");
@@ -960,7 +960,7 @@ mod tests {
     #[cfg(windows)]
     #[test]
     fn finds_winget_packages_installed_without_an_alias() {
-        let root = std::env::temp_dir().join(format!("buadive-winget-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("wisperdive-winget-{}", std::process::id()));
         let add = |package: &str, name: &str| {
             let dir = root.join(format!("{package}_Microsoft.Winget.Source_8wekyb3d8bbwe"));
             std::fs::create_dir_all(&dir).unwrap();
@@ -981,7 +981,7 @@ mod tests {
     #[cfg(not(windows))]
     #[test]
     fn install_dirs_includes_antigravity_bin() {
-        let Some(home) = buadive_core::paths::home_dir() else { return };
+        let Some(home) = wisperdive_core::paths::home_dir() else { return };
         assert!(install_dirs().contains(&home.join(".gemini/bin")));
     }
 
@@ -1020,7 +1020,7 @@ mod tests {
 
     #[test]
     fn prioritizes_opencode_user_recent_and_connected_models_above_free_tier() {
-        let dir = std::env::temp_dir().join(format!("buadive-oc-pref-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("wisperdive-oc-pref-{}", std::process::id()));
         let state_dir = dir.join(".local").join("state").join("opencode");
         std::fs::create_dir_all(&state_dir).unwrap();
         std::fs::write(
