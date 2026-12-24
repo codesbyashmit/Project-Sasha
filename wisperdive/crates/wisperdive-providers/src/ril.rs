@@ -103,7 +103,7 @@ pub enum ReflexDecision {
     Noop,
     /// User issued an explicit Stop/Cancel command.
     Stop,
-    /// Consequential action that MUST pass BUA Dive's un-bypassable Confirm dialog first.
+    /// Consequential action that MUST pass WisperDive's un-bypassable Confirm dialog first.
     Confirm(StreamedAction),
     /// Target requires visual grounding (`Dive-Ground-0.5B` or cloud vision).
     FindVisual(String),
@@ -735,7 +735,7 @@ mod tests {
             ReflexDecision::Confirm(a) if a.is_consequential && a.step.tool == "click" && a.step.args["id"] == "e19"
         ));
         assert!(matches!(
-            parse_reflex_ril(r#"click!e1>type!"BUADive">click!e2>toggle!e3>done!"Done"»"#).unwrap(),
+            parse_reflex_ril(r#"click!e1>type!"WisperDive">click!e2>toggle!e3>done!"Done"»"#).unwrap(),
             ReflexDecision::Actions { steps, done_summary }
             if steps.len() == 4 && done_summary.as_deref() == Some("Done")
         ));
