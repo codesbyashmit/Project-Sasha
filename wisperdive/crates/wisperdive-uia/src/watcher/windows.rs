@@ -61,7 +61,7 @@ pub(super) fn spawn(
     // Lightweight WinEvent hook thread. Installs out-of-context hooks ONLY when
     // `active_task` is true, pumps its own message queue, and immediately unhooks on idle!
     std::thread::Builder::new()
-        .name("buadive-winevent-watcher".into())
+        .name("wisperdive-winevent-watcher".into())
         .spawn(move || unsafe {
             let mut hooks: Vec<HWINEVENTHOOK> = Vec::new();
             let flags = WINEVENT_OUTOFCONTEXT | WINEVENT_SKIPOWNPROCESS;
