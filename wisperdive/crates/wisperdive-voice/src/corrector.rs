@@ -68,7 +68,7 @@ const BUILTIN_HOMOPHONES: &[(&str, &str)] = &[
     ("chat gpt", "ChatGPT"),
     ("linked in", "LinkedIn"),
     ("blender five point three", "Blender 5.3"),
-    ("bua dive", "BUA Dive"),
+    ("bua dive", "WisperDive"),
 ];
 
 impl ContextSpeechCorrector {
@@ -115,7 +115,7 @@ impl ContextSpeechCorrector {
                 .any(|kw| original.to_lowercase().contains(kw))
             || ["كلمة السر", "كلمه السر", "كلمة المرور", "كلمه المرور", "رمز التحقق", "الرقم السري"]
                 .iter()
-                .any(|kw| buadive_core::arabic::normalize(&original).contains(kw))
+                .any(|kw| wisperdive_core::arabic::normalize(&original).contains(kw))
         {
             return CorrectionOutcome {
                 raw_transcript: original.clone(),
