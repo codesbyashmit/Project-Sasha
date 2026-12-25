@@ -6,10 +6,10 @@ pub(super) fn spawn(
     tx: mpsc::Sender<RawWinSignal>,
 ) -> Result<()> {
     std::thread::Builder::new()
-        .name("buadive-atspi-watch".into())
+        .name("wisperdive-atspi-watch".into())
         .spawn(move || {
             let mut last = None;
-            let worker = buadive_core::linux::Worker::new(crate::engine::SCRIPT, 2);
+            let worker = wisperdive_core::linux::Worker::new(crate::engine::SCRIPT, 2);
             while !shutdown.load(Ordering::Relaxed) {
                 std::thread::sleep(Duration::from_millis(240));
                 if !active.load(Ordering::Relaxed) {
