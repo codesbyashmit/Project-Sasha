@@ -1,6 +1,6 @@
 use super::*;
 use crate::types::verify_live_target;
-use buadive_core::linux::Worker;
+use wisperdive_core::linux::Worker;
 use serde_json::json;
 
 static WINDOWS: Worker = Worker::new(SCRIPT, 3);
