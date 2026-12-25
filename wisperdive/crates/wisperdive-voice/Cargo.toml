@@ -1,12 +1,12 @@
 [package]
-name = "buadive-voice"
+name = "wisperdive-voice"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 
 [dependencies]
 anyhow.workspace = true
-buadive-core.workspace = true
+wisperdive-core.workspace = true
 cpal.workspace = true
 libloading.workspace = true
 ort.workspace = true
