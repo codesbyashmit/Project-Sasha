@@ -1,7 +1,7 @@
 use crate::engine::{is_self_process, UiaEngine};
 use crate::types::UiSnapshot;
 use anyhow::Result;
-use buadive_core::{SteerEvent, SteeringHub};
+use wisperdive_core::{SteerEvent, SteeringHub};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{mpsc, Arc};
 use std::time::{Duration, Instant};
@@ -92,7 +92,7 @@ impl UiaEventWatcher {
         let shutdown_deb = Arc::clone(&shutdown);
         let signal_deb = signal.clone();
         std::thread::Builder::new()
-            .name("buadive-uia-debouncer".into())
+            .name("wisperdive-uia-debouncer".into())
             .spawn(move || {
                 let mut last_snap: Option<UiSnapshot> = None;
                 let debounce = Duration::from_millis(debounce_ms.clamp(80, 350));
