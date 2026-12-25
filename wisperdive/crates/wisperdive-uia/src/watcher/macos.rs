@@ -14,7 +14,7 @@ pub(super) fn spawn(
     sig_tx: mpsc::Sender<RawWinSignal>,
 ) -> Result<()> {
     std::thread::Builder::new()
-        .name("buadive-focus-watcher".into())
+        .name("wisperdive-focus-watcher".into())
         .spawn(move || {
             let mut last_window = None;
             let mut last_focus = None;
