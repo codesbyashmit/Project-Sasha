@@ -672,7 +672,7 @@ mod tests {
     }
 
     #[test]
-    fn prompt_renders_browser_tabs_and_hides_own_bua_dive_window() {
+    fn prompt_renders_browser_tabs_and_hides_own_wisperdive_window() {
         let snap = UiSnapshot {
             window: WindowInfo {
                 hwnd: 10,
@@ -691,8 +691,8 @@ mod tests {
                 },
                 WindowInfo {
                     hwnd: 99,
-                    title: "BUA Dive".into(),
-                    process_name: "buadive.exe".into(),
+                    title: "WisperDive".into(),
+                    process_name: "wisperdive.exe".into(),
                     ..Default::default()
                 },
             ],
@@ -716,7 +716,7 @@ mod tests {
             ..Default::default()
         };
         let prompt = snap.to_compact_prompt(50);
-        assert!(!prompt.contains("\"BUA Dive\""));
+        assert!(!prompt.contains("\"WisperDive\""));
         assert!(prompt.contains("TABS: [\"WhatsApp\", \"*ACTIVE* (39) lofi music\"]"));
         assert!(crate::score_browser_tab_match("WhatsApp", &["whatsapp".into()]) >= 90);
         assert!(crate::score_browser_tab_match("(39) lofi music", &["lofi music".into()]) >= 70);
@@ -842,7 +842,7 @@ mod tests {
         let explorer = UiSnapshot {
             window: WindowInfo {
                 hwnd: 10,
-                title: "buadive-drag-demo - File Explorer".into(),
+                title: "wisperdive-drag-demo - File Explorer".into(),
                 process_name: "explorer.exe".into(),
                 ..Default::default()
             },
