@@ -78,7 +78,7 @@ def open_registry():
     # when one first starts after a window closed. Never store titles or text.
     uid = os.getuid()
     runtime = os.environ.get("XDG_RUNTIME_DIR") or "/tmp"
-    directory = os.path.join(runtime, f"buadive-atspi-{uid}")
+    directory = os.path.join(runtime, f"wisperdive-atspi-{uid}")
     try:
         os.mkdir(directory, 0o700)
     except FileExistsError:
@@ -131,15 +131,15 @@ def windows():
             process = os.path.basename(os.readlink(f"/proc/{pid}/exe"))
         except OSError:
             process = optional(app.get_name) or ""
-        if process.lower() == "buadive":
+        if process.lower() == "wisperdive":
             continue
         for win in children(app):
             try:
                 state = win.get_state_set()
                 title = optional(win.get_name) or ""
                 if title in (
-                    "BUA Dive Answer", "BUADive Cursor", "BUADive Dynamic Notch", "BUADive Dive Lens",
-                    "BUADive Annotations", "BUADive Screen Annotations",
+                    "WisperDive Answer", "WisperDive Cursor", "WisperDive Dynamic Notch", "WisperDive Dive Lens",
+                    "WisperDive Annotations", "WisperDive Screen Annotations",
                 ):
                     continue
                 if state.contains(S.DEFUNCT):
@@ -173,7 +173,7 @@ def merge_hypr(windows):
     active = json.loads(run("hyprctl", "-j", "activewindow")).get("address")
     clients = [
         c for c in json.loads(run("hyprctl", "-j", "clients"))
-        if c["mapped"] and c["pid"] != os.getppid() and c["class"].lower() != "buadive"
+        if c["mapped"] and c["pid"] != os.getppid() and c["class"].lower() != "wisperdive"
     ]
     by_pid = defaultdict(list)
     for win in windows:
@@ -210,7 +210,7 @@ def merge_hypr(windows):
             title=title or win["title"],
             process_name=win["process_name"] or c["class"],
             rect=dict(left=x, top=y, right=x + w, bottom=y + h),
-            is_minimized=c["workspace"]["name"] == "special:buadive",
+            is_minimized=c["workspace"]["name"] == "special:wisperdive",
             is_maximized=c["fullscreen"] == 1,
             is_foreground=c["address"] == active,
         )
@@ -231,7 +231,7 @@ def merge_niri(windows):
     clients = [
         c for c in raw_clients
         if c.get("pid") and c["pid"] != os.getppid()
-        and (c.get("app_id") or "").lower() != "buadive"
+        and (c.get("app_id") or "").lower() != "wisperdive"
     ]
     by_pid = defaultdict(list)
     for win in windows:
