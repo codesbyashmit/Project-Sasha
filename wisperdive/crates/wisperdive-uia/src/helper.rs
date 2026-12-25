@@ -2,7 +2,7 @@
 //! (`JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`) with a strict 1.5s timeout (inspired by DeskDive).
 //!
 //! A hung third-party COM/UIA provider can never freeze the Dynamic Notch, global hotkeys,
-//! or `Esc` emergency stop — and closing BUA Dive guarantees zero orphaned helper processes.
+//! or `Esc` emergency stop — and closing WisperDive guarantees zero orphaned helper processes.
 
 use crate::engine::UiaEngine;
 use crate::types::UiSnapshot;
@@ -166,7 +166,7 @@ pub enum HelperResponse {
     Error { message: String },
 }
 
-/// Entrypoint executed inside `buadive uia-helper`: reads newline-delimited `HelperRequest`
+/// Entrypoint executed inside `wisperdive uia-helper`: reads newline-delimited `HelperRequest`
 /// JSON from stdin, performs isolated UIA snapshot, and writes `HelperResponse` JSON to stdout.
 pub async fn run_uia_helper_stdio() -> Result<()> {
     let engine = UiaEngine::start()?;
@@ -207,7 +207,7 @@ pub async fn run_uia_helper_stdio() -> Result<()> {
     Ok(())
 }
 
-/// Parent-side supervisor managing a single Job-Object-bound `buadive uia-helper` child.
+/// Parent-side supervisor managing a single Job-Object-bound `wisperdive uia-helper` child.
 pub struct SupervisedUiaHelper {
     job: KillOnCloseJob,
     child: Child,
