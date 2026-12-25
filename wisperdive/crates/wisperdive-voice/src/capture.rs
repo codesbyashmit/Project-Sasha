@@ -7,7 +7,7 @@ use crate::speaker::{SpeakerProfile, SpeakerVerifier};
 use crate::speech_out::SpeechFeedbackGuard;
 use crate::steerer::{classify_speech_signal, IncrementalWordSteerer, SteerDecision};
 use anyhow::{anyhow, Result};
-use buadive_core::{SteerEvent, SteerSignal, SteeringHub, VoiceConfig};
+use wisperdive_core::{SteerEvent, SteerSignal, SteeringHub, VoiceConfig};
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
 use parking_lot::RwLock;
 use std::path::Path;
@@ -119,7 +119,7 @@ impl VoiceEngine {
         let corr_bg = corrector.clone();
         let guard_bg = speech_guard.clone();
         std::thread::Builder::new()
-            .name("buadive-voice-worker".into())
+            .name("wisperdive-voice-worker".into())
             .spawn(move || {
                 run_voice_worker(
                     cfg,
@@ -1083,7 +1083,7 @@ fn run_continuous_listening(
                         hub.request_cancel();
                     } else if echo || !spk.should_accept_for_capture() {
                         tracing::debug!("Ignored utterance (echo={} speaker={:?})", echo, spk);
-                    } else if let Some(commands) = buadive_core::app_command::parse(&chosen_raw)
+                    } else if let Some(commands) = wisperdive_core::app_command::parse(&chosen_raw)
                         .filter(|_| !steerer.has_started())
                     {
                         // Before the check for a cancel, because "Stop" may be heard before "listening".
@@ -1396,15 +1396,15 @@ fn is_cancel_command(text: &str) -> bool {
     if matches!(clean.as_str(), "wait" | "hold on" | "hold up") {
         return true;
     }
-    let clean = buadive_core::russian::command(&clean)
-        .or_else(|| buadive_core::arabic::command(&clean))
-        .or_else(|| buadive_core::indonesian::command(text).map(Into::into))
-        .or_else(|| buadive_core::romanian::command(text))
+    let clean = wisperdive_core::russian::command(&clean)
+        .or_else(|| wisperdive_core::arabic::command(&clean))
+        .or_else(|| wisperdive_core::indonesian::command(text).map(Into::into))
+        .or_else(|| wisperdive_core::romanian::command(text))
         .unwrap_or(clean);
     let mut command = clean.as_str();
     let prefixes = ["okay ", "ok ", "hey ", "no ", "wait ", "please ", "just "].into_iter();
     #[cfg(target_os = "linux")]
-    let prefixes = prefixes.chain(["skydive ", "sky dive ", "bua dive ", "buadive ", "dive ", "hej ", "nej "]);
+    let prefixes = prefixes.chain(["skydive ", "sky dive ", "bua dive ", "wisperdive ", "dive ", "hej ", "nej "]);
     while let Some(rest) = prefixes.clone().find_map(|p| command.strip_prefix(p)) {
         command = rest.trim_start();
     }
@@ -1480,10 +1480,10 @@ fn is_filler_noise(text: &str) -> bool {
     !crate::steerer::has_actionable_text(text)
 }
 
-/// Live diagnostic probe for `buadive test-mic`: opens default WASAPI input, records `duration_ms`,
+/// Live diagnostic probe for `wisperdive test-mic`: opens default WASAPI input, records `duration_ms`,
 /// resamples to 16 kHz, and reports device info, sample count, ambient/peak RMS, and Silero neural VAD probabilities.
 pub fn probe_microphone(duration_ms: u64) -> Result<String> {
-    let cfg = buadive_core::VoiceConfig::default();
+    let cfg = wisperdive_core::VoiceConfig::default();
     let host = cpal::default_host();
     let device = host
         .default_input_device()
