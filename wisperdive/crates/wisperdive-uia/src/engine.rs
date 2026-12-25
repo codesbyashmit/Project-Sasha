@@ -132,7 +132,7 @@ impl UiaEngine {
         let (ready_tx, ready_rx) = mpsc::channel::<Result<()>>();
 
         std::thread::Builder::new()
-            .name("buadive-uia-worker".into())
+            .name("wisperdive-uia-worker".into())
             .spawn(move || {
                 let mut backend = match Backend::new() {
                     Ok(backend) => {
@@ -797,10 +797,10 @@ pub fn score_browser_tab_match(tab_title: &str, queries: &[String]) -> usize {
 }
 
 pub fn is_self_process(process_name: &str) -> bool {
-    matches!(process_name.trim().to_ascii_lowercase().as_str(), "buadive.exe" | "buadive" | "bua dive")
+    matches!(process_name.trim().to_ascii_lowercase().as_str(), "wisperdive.exe" | "wisperdive" | "bua dive")
 }
 
-/// Returns true for any window belonging to BUA Dive itself (`buadive.exe`, companion window,
+/// Returns true for any window belonging to WisperDive itself (`wisperdive.exe`, companion window,
 /// Dynamic Notch, ghost cursor, or annotation overlay) so the agent NEVER targets or focuses itself.
 pub fn is_self_window(info: &WindowInfo) -> bool {
     if is_self_process(&info.process_name) {
@@ -810,12 +810,12 @@ pub fn is_self_window(info: &WindowInfo) -> bool {
     matches!(
         title_low.as_str(),
         "bua dive"
-            | "buadive"
-            | "buadive cursor"
-            | "buadive dynamic notch"
-            | "buadive annotations"
-            | "buadive screen annotations"
-            | "buadive dive lens"
+            | "wisperdive"
+            | "wisperdive cursor"
+            | "wisperdive dynamic notch"
+            | "wisperdive annotations"
+            | "wisperdive screen annotations"
+            | "wisperdive dive lens"
     )
 }
 
