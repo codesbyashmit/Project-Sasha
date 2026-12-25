@@ -10,7 +10,7 @@ static ORT_ENV: OnceLock<std::result::Result<Environment, String>> = OnceLock::n
 
 #[cfg(not(windows))]
 fn find_onnxruntime_dll(model: &Path) -> Option<PathBuf> {
-    Some(model.with_file_name(buadive_core::paths::ONNX_LIB)).filter(|p| p.is_file())
+    Some(model.with_file_name(wisperdive_core::paths::ONNX_LIB)).filter(|p| p.is_file())
 }
 
 #[cfg(windows)]
