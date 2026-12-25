@@ -78,8 +78,8 @@ pub(crate) fn accept_final(raw: &str, active: bool) -> bool {
     if !active {
         return !side_conversation(raw);
     }
-    if addressed(raw) || buadive_core::app_command::parse(raw).is_some()
-        || buadive_core::to_english(raw).is_some()
+    if addressed(raw) || wisperdive_core::app_command::parse(raw).is_some()
+        || wisperdive_core::to_english(raw).is_some()
     {
         return true;
     }
@@ -206,7 +206,7 @@ fn payload(clean: &str) -> Option<&str> {
     {
         rest = tail;
     }
-    ["skydive", "sky dive", "bua dive", "buadive", "dive"]
+    ["skydive", "sky dive", "bua dive", "wisperdive", "dive"]
         .iter()
         .find_map(|name| {
             let tail = rest.strip_prefix(name)?;
@@ -491,7 +491,7 @@ mod tests {
             "Hey Skydive",
             "Okay, close it",
             "Switch to workspace three",
-            "Hey BUA Dive, help",
+            "Hey WisperDive, help",
             "Search for she said",
             "Go back",
         ] {
