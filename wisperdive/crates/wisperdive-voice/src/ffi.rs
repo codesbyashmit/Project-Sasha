@@ -457,7 +457,7 @@ pub struct TranscribeEngine {
 unsafe impl Send for TranscribeEngine {}
 
 impl TranscribeEngine {
-    pub fn load_for_voice(cfg: &buadive_core::VoiceConfig) -> Result<Self> {
+    pub fn load_for_voice(cfg: &wisperdive_core::VoiceConfig) -> Result<Self> {
         let mut engine = Self::load(
             Path::new(&cfg.transcribe_dll_path),
             Path::new(&cfg.stt_model_path),
@@ -660,7 +660,7 @@ impl TranscribeEngine {
             }
             let text = CStr::from_ptr(ptr).to_string_lossy();
             if self.romanian_speech && self.model_family == SttModelFamily::ParakeetUltra {
-                return Ok(buadive_core::romanian::spelled(text.trim()));
+                return Ok(wisperdive_core::romanian::spelled(text.trim()));
             }
             Ok(text.trim().to_string())
         }
