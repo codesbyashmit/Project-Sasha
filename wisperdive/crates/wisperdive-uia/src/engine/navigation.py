@@ -41,11 +41,11 @@ def hypr_window(client, action):
     elif action == "Minimize":
         # Hyprland has no minimized state. Park the window off the visible workspace.
         hypr(
-            f'window.move({{{selector},workspace="special:buadive",follow=false}})',
+            f'window.move({{{selector},workspace="special:wisperdive",follow=false}})',
             "movetoworkspacesilent",
-            "special:buadive," + target,
+            "special:wisperdive," + target,
         )
-    elif action == "Restore" and client["workspace"]["name"] == "special:buadive":
+    elif action == "Restore" and client["workspace"]["name"] == "special:wisperdive":
         current = int(json.loads(run("hyprctl", "-j", "activeworkspace"))["id"])
         hypr(
             f"window.move({{{selector},workspace={current}}})",
