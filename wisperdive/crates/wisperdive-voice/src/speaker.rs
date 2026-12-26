@@ -16,10 +16,10 @@ pub struct SpeakerProfile {
 
 impl SpeakerProfile {
     pub fn default_path() -> PathBuf {
-        buadive_core::AppConfig::config_path()
+        wisperdive_core::AppConfig::config_path()
             .parent()
             .map(|p| p.join("voice-profile.json"))
-            .unwrap_or_else(|| std::env::temp_dir().join("buadive-voice-profile.json"))
+            .unwrap_or_else(|| std::env::temp_dir().join("wisperdive-voice-profile.json"))
     }
 
     pub fn load(path: &Path) -> Option<Self> {
@@ -304,7 +304,7 @@ mod tests {
         assert_eq!(verifier.verify(&other, true), SpeakerVerdict::BypassedForStop);
 
         // Profile round-trips to disk and deletes cleanly
-        let tmp = std::env::temp_dir().join(format!("buadive-spk-{}.json", buadive_core::Uuid::new_v4()));
+        let tmp = std::env::temp_dir().join(format!("wisperdive-spk-{}.json", wisperdive_core::Uuid::new_v4()));
         verifier.profile().unwrap().save(&tmp).unwrap();
         let loaded = SpeakerProfile::load(&tmp).unwrap();
         assert_eq!(loaded.owner_label, "Ali");
