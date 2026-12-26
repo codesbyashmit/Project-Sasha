@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Install either the local build or the path to a downloaded release asset.
 set -euo pipefail
-source_file=${1:-target/release/buadive}
+source_file=${1:-target/release/wisperdive}
 bin="$HOME/.local/bin"
 data=${XDG_DATA_HOME:-"$HOME/.local/share"}
-dest="$bin/buadive"
+dest="$bin/wisperdive"
 if [[ ! -f $source_file ]]; then
-    echo "Build first with cargo build --locked --release -p buadive-app, or pass the path to a Linux release binary." >&2
+    echo "Build first with cargo build --locked --release -p wisperdive-app, or pass the path to a Linux release binary." >&2
     exit 1
 fi
 if [[ $dest == *['"$`%\']* || $dest == *$'\n'* ]]; then
@@ -15,13 +15,13 @@ if [[ $dest == *['"$`%\']* || $dest == *$'\n'* ]]; then
 fi
 install -d "$bin" "$data/applications"
 install -m755 "$source_file" "$dest"
-install -Dm644 "$(dirname "$0")/../assets/cursor.png" "$data/icons/hicolor/256x256/apps/buadive.png"
-cat > "$data/applications/buadive.desktop" <<DESKTOP
+install -Dm644 "$(dirname "$0")/../assets/cursor.png" "$data/icons/hicolor/256x256/apps/wisperdive.png"
+cat > "$data/applications/wisperdive.desktop" <<DESKTOP
 [Desktop Entry]
 Type=Application
-Name=BUA Dive
+Name=WisperDive
 Exec="$dest"
-Icon=buadive
+Icon=wisperdive
 Terminal=false
 Categories=Utility;Accessibility;
 DESKTOP
