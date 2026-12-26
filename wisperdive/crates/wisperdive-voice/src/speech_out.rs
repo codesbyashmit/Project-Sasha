@@ -1,4 +1,4 @@
-use buadive_core::VoiceFeedbackMode;
+use wisperdive_core::VoiceFeedbackMode;
 use parking_lot::Mutex;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
