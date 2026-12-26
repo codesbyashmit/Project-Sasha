@@ -1,4 +1,4 @@
-use buadive_core::SteerSignal;
+use wisperdive_core::SteerSignal;
 use std::sync::atomic::{AtomicU64, Ordering};
 
 pub fn next_session() -> u64 {
@@ -189,7 +189,7 @@ impl IncrementalWordSteerer {
         // Strip leading conversational filler before checking control phrases so a partial
         // never spawns a zombie discard fragment onto the task stack.
         let lower = trimmed.to_ascii_lowercase().replace('’', "'");
-        let lower = buadive_core::to_english(&lower).unwrap_or(lower);
+        let lower = wisperdive_core::to_english(&lower).unwrap_or(lower);
         let mut command = lower.as_str();
         loop {
             let before = command;
@@ -248,7 +248,7 @@ impl IncrementalWordSteerer {
             return SteerDecision::None;
         }
         // "Hide the notch" is for the app, not the agent. Wait until it is clear which one is meant.
-        if !self.has_started && buadive_core::app_command::may_become(trimmed) {
+        if !self.has_started && wisperdive_core::app_command::may_become(trimmed) {
             return SteerDecision::None;
         }
         let all_words: Vec<String> = trimmed.split_whitespace().map(|s| s.to_string()).collect();
@@ -426,9 +426,9 @@ fn has_actionable_starter(words: &[String]) -> bool {
         return false;
     }
     if meaningful.len() == 1
-        && (buadive_core::russian::is_bare_verb(&meaningful[0])
-            || buadive_core::arabic::is_bare_verb(&meaningful[0])
-            || buadive_core::romanian::is_bare_verb(&meaningful[0]))
+        && (wisperdive_core::russian::is_bare_verb(&meaningful[0])
+            || wisperdive_core::arabic::is_bare_verb(&meaningful[0])
+            || wisperdive_core::romanian::is_bare_verb(&meaningful[0]))
     {
         return false;
     }
@@ -494,7 +494,7 @@ pub fn classify_speech_signal(raw: &str) -> SteerSignal {
         .trim_end_matches(['.', '!', '?', ','])
         .to_ascii_lowercase()
         .replace('’', "'");
-    let translated = buadive_core::to_english(&clean);
+    let translated = wisperdive_core::to_english(&clean);
     let clean = translated.as_deref().unwrap_or(&clean);
     let text = clean.strip_prefix("please ").unwrap_or(clean).trim();
 
@@ -554,9 +554,9 @@ pub fn classify_speech_signal(raw: &str) -> SteerSignal {
     }
 
     if is_complete_two_word_local(text)
-        && !buadive_core::russian::may_continue(raw)
-        && !buadive_core::arabic::may_continue(raw)
-        && !buadive_core::romanian::may_continue(raw)
+        && !wisperdive_core::russian::may_continue(raw)
+        && !wisperdive_core::arabic::may_continue(raw)
+        && !wisperdive_core::romanian::may_continue(raw)
     {
         return SteerSignal::DirectLocal;
     }
@@ -613,9 +613,9 @@ pub(crate) fn has_actionable_content(words: &[String]) -> bool {
 }
 
 fn is_filler_word(clean: &str) -> bool {
-    buadive_core::russian::is_filler(clean)
-        || buadive_core::arabic::is_filler(clean)
-        || buadive_core::romanian::is_filler(clean)
+    wisperdive_core::russian::is_filler(clean)
+        || wisperdive_core::arabic::is_filler(clean)
+        || wisperdive_core::romanian::is_filler(clean)
         || matches!(
         clean,
         "uh" | "um"
@@ -713,7 +713,7 @@ fn is_filler_word(clean: &str) -> bool {
 }
 
 /// DIVE3 §3.4: Grammar-guarded dormant wake-word classifier (inspired by Benson).
-/// Distinguishes direct address (`"Dive, open YouTube"`, `"Hey Dive pause"`) from
+/// Distinguishes direct address (`"Dive, open YouTube"`, `"Hey WisperDive pause"`) from
 /// third-person side-talk (`"the Dive repo"`, `"this is Dive"`, `"about Dive"`).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum DormantWakeDecision {
@@ -721,7 +721,7 @@ pub enum DormantWakeDecision {
     None,
     /// Clear direct address with command payload ready to dispatch.
     Direct { command: String },
-    /// Bare wake word alone (`"Dive"`, `"Hey Dive"`) — prompt/listen briefly without acting.
+    /// Bare wake word alone (`"Dive"`, `"Hey WisperDive"`) — prompt/listen briefly without acting.
     AmbiguousBare,
 }
 
@@ -754,7 +754,7 @@ pub fn classify_dormant_wake(transcript: &str, wake_word: &str) -> DormantWakeDe
         return DormantWakeDecision::None;
     }
 
-    // Bare wake word ("Dive", "Hey Dive.") -> AmbiguousBare
+    // Bare wake word ("Dive", "Hey WisperDive.") -> AmbiguousBare
     if start_idx + 1 >= tokens.len() {
         return DormantWakeDecision::AmbiguousBare;
     }
@@ -1078,13 +1078,13 @@ mod tests {
             }
         );
         assert_eq!(
-            classify_dormant_wake("Hey Dive pause the video", "dive"),
+            classify_dormant_wake("Hey WisperDive pause the video", "dive"),
             DormantWakeDecision::Direct {
                 command: "pause the video".into()
             }
         );
         assert_eq!(
-            classify_dormant_wake("Hey Dive.", "dive"),
+            classify_dormant_wake("Hey WisperDive.", "dive"),
             DormantWakeDecision::AmbiguousBare
         );
         // Side talk & third-person references stay dormant!
