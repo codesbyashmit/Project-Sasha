@@ -38,7 +38,7 @@ def main() -> int:
     app.setApplicationName("Sasha")
     app.setQuitOnLastWindowClosed(False)
     lock = QLockFile(str(settings.data_dir / "sasha.lock"))
-    if not lock.tryLock():
+    if not lock.tryLock(0):
         QMessageBox.warning(None, "Sasha", "Sasha is already using this state directory.")
         return 1
     configure(settings.data_dir)
