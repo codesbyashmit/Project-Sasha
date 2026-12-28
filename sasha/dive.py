@@ -3,11 +3,6 @@ import os
 from pathlib import Path
 from typing import Protocol
 
-from mcp import ClientSession, StdioServerParameters
-from mcp.client.stdio import stdio_client
-from mcp.types import TextContent
-
-
 class DesktopDriver(Protocol):
     async def capabilities(self) -> frozenset[str]: ...
     async def open_app(self, app: str) -> None: ...
@@ -18,6 +13,10 @@ class DiveDriver:
         self.executable = executable
 
     async def _call(self, name: str | None = None, arguments: dict | None = None):
+        from mcp import ClientSession, StdioServerParameters
+        from mcp.client.stdio import stdio_client
+        from mcp.types import TextContent
+
         if not self.executable.is_file():
             raise ValueError("WisperDive executable not found. Set SASHA_DIVE_EXE.")
         if self.executable.suffix.lower() != ".exe":
