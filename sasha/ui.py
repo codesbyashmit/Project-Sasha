@@ -385,6 +385,9 @@ class Hud(QWidget):
             self._refreshing = False
 
     def closeEvent(self, event):
+        if self._closing:
+            event.accept()
+            return
         event.ignore()
         if self.tray.isVisible():
             self.hide()
@@ -400,5 +403,5 @@ class Hud(QWidget):
         await self.work.close()
         self.hotkeys.close()
         self.tray.hide()
-        self.app.quit()
+        self.app.exit(0)
 
