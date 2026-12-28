@@ -569,7 +569,7 @@ mod tests {
 
     #[test]
     fn ed25519_release_signing_rejects_tampered_binary_wrong_tag_and_forged_key() -> Result<()> {
-        let dir = std::env::temp_dir().join(format!("bua-ed25519-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("wisperdive-ed25519-{}", std::process::id()));
         std::fs::create_dir_all(&dir)?;
         let key_path = dir.join("release.key");
         let other_key_path = dir.join("attacker.key");
@@ -602,7 +602,7 @@ mod tests {
     #[cfg(windows)]
     #[test]
     fn update_rejects_tampering_and_restores_unlaunchable_replacements() -> Result<()> {
-        let root = std::env::temp_dir().join(format!("bua-swap-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("wisperdive-swap-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
         std::fs::create_dir_all(&root)?;
         let current = root.join("wisperdive.exe");
@@ -629,14 +629,14 @@ mod tests {
     #[test]
     fn same_exe_path_ignores_windows_case_and_verbatim_prefix() {
         let a = Path::new(r"C:\Users\Alice\AppData\Local\Programs\WisperDive\wisperdive.exe");
-        let b = Path::new(r"\\?\c:\users\alice\appdata\local\programs\bua dive\WISPERDIVE.EXE");
+        let b = Path::new(r"\\?\c:\users\alice\appdata\local\programs\wisperdive\WISPERDIVE.EXE");
         assert!(same_exe_path(a, b));
         assert!(!same_exe_path(a, Path::new(r"C:\Temp\wisperdive.exe")));
     }
 
     #[test]
     fn cleanup_stale_removes_leftover_downloads_only() -> Result<()> {
-        let dir = std::env::temp_dir().join(format!("bua-stale-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("wisperdive-stale-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir)?;
         let old = dir.join("1234.download");
