@@ -2472,10 +2472,10 @@ impl AgentHarness {
             if input.is_final && crate::executor::repeat_game_requested(&input.text)
                 && std::env::var_os("HYPRLAND_INSTANCE_SIGNATURE").is_some_and(|s| !s.is_empty())
             {
-                turn_prompt.push_str("BUA has built-in adaptive tapping for Cookie Clicker. Use it for this request. Do not search for an auto-clicker app. Use a single click with only x and y at the center of the big cookie to start.\n");
+                turn_prompt.push_str("WisperDive has built-in adaptive tapping for Cookie Clicker. Use it for this request. Do not search for an auto-clicker app. Use a single click with only x and y at the center of the big cookie to start.\n");
                 if last_snap.as_ref().is_some_and(|s| crate::executor::cookie_window(s)
                     && crate::linux_gameplay::cookie_origin(s, cookie_opened)) {
-                    turn_prompt.push_str("The score-bearing game is open. When the big cookie is visible and unobstructed, send one click with only screen x,y at its center. BUA can repeat a verified tap locally while the score advances. Clear menus first. Do not batch clicks or buy upgrades.\n");
+                    turn_prompt.push_str("The score-bearing game is open. When the big cookie is visible and unobstructed, send one click with only screen x,y at its center. WisperDive can repeat a verified tap locally while the score advances. Clear menus first. Do not batch clicks or buy upgrades.\n");
                 } else if !cookie_opened {
                     turn_prompt.push_str("Use open_url with https://orteil.dashnet.org/cookieclicker/ to establish the game target, then inspect the loaded game.\n");
                 }
