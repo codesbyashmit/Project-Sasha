@@ -29,7 +29,7 @@ def source_name(url: str, origin: str | None) -> str:
         raise ValueError("The source is outside this job's authorized origin.")
     filename = parsed.path.rsplit("/", 1)[-1]
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,120}\.pdf", filename, re.I):
-        raise ValueError("Expected a named PDF on the demo server.")
+        raise ValueError("Expected a named PDF on the authorized source.")
     return filename
 
 
