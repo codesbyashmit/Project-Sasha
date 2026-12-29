@@ -3,6 +3,7 @@ from datetime import datetime, timedelta
 from uuid import uuid4
 from zoneinfo import ZoneInfo
 
+from .logs import SECRETS
 from .store import Store
 
 
@@ -76,11 +77,17 @@ class LocalState:
             return
         with self.store.write():
             self.store.db.execute("INSERT INTO conversation_messages(role,text,time) VALUES (?,?,?)",
-                                  (role, text[:1000], self.store.clock()))
+                                  (role, SECRETS.sub("[redacted]", text)[:1000], self.store.clock()))
             self.store.db.execute(
                 "DELETE FROM conversation_messages WHERE seq NOT IN "
                 "(SELECT seq FROM conversation_messages ORDER BY seq DESC LIMIT 40)"
             )
+
+    def recent_turns(self) -> list:
+        return self.store.db.execute("SELECT role,text FROM conversation_messages ORDER BY seq LIMIT 40").fetchall()
+
+    def forget_conversation(self) -> None:
+        self.store.db.execute("DELETE FROM conversation_messages")
 
 
 def reminder_time(phrase: str, now: float, zone: ZoneInfo) -> datetime:
