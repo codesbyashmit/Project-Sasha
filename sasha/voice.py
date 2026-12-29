@@ -91,6 +91,7 @@ class Voice:
 
     async def _run(self, preset: str) -> None:
         interaction_id = None
+        status_after = "Voice off"
         try:
             self.changed("Connecting voice")
             async with asyncio.timeout(600):
@@ -131,11 +132,13 @@ class Voice:
         except asyncio.CancelledError:
             raise
         except Exception as exc:
-            self.changed(str(exc) if isinstance(exc, ValueError) else f"Voice unavailable ({type(exc).__name__})")
+            status_after = str(exc) if isinstance(exc, ValueError) else f"Voice unavailable ({type(exc).__name__})"
         finally:
             self.audio.record = False
             self.audio.playback.interrupt()
             self.changed("Voice off")
+            if status_after != "Voice off":
+                self.changed(status_after)
 
     async def _pump(self, socket) -> None:
         while not self.finish.is_set():
@@ -191,6 +194,8 @@ class Voice:
                     transcripts[transcript_id] = (source, (text + delta)[:2000])
             if transcript_id in transcripts and kind == "output.transcript.stop":
                 source, text = transcripts.pop(transcript_id)
+                if source == "user" and not self.push_held:
+                    self.audio.playback.interrupt(muted=False)
                 self.transcript(source, text, True)
             if kind == "function_call":
                 allowed = event.get("name") == "job_status" and not event.get("arguments")
