@@ -58,6 +58,14 @@ class LocalState:
             (project.strip().casefold(),),
         ).fetchall()
 
+    def preference(self, project: str, key: str) -> str | None:
+        scope = project.strip().casefold()
+        row = self.store.db.execute(
+            "SELECT value FROM memories WHERE key=? AND project IN ('',?) "
+            "ORDER BY (project=?) DESC LIMIT 1", (key.strip().casefold(), scope, scope),
+        ).fetchone()
+        return row["value"] if row is not None else None
+
     def clear_project(self, project: str) -> None:
         if not project.strip():
             raise ValueError("Select a project to clear.")
