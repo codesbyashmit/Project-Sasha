@@ -7,6 +7,7 @@ from .dive import DesktopDriver
 from .downloads import Downloads, ReviewRequired
 from .models import Job, State
 from .policy import requires_approval, scoped_path, validate
+from .resources import PathResources
 from .store import Store
 
 logger = logging.getLogger(__name__)
@@ -32,8 +33,8 @@ class Work:
         self.workers = max(1, min(workers, 8))
         self.running: dict[str, asyncio.Task] = {}
         self.global_input = asyncio.Lock()
-        self.workspace_writes = asyncio.Lock()
-        self.stopped = False
+        self.paths = PathResources()
+        self.stopped = self.store.db.execute("SELECT 1 FROM settings WHERE key='queue_stopped'").fetchone() is not None
 
     def submit(self, kind: str, title: str, payload: dict) -> Job:
         return self.store.create(kind, title, validate(kind, payload))
@@ -97,9 +98,11 @@ class Work:
     async def _execute(self, job: Job) -> str:
         if job.kind == "notes":
             self.store.progress(job.id, "Reading local notes")
-            return await asyncio.to_thread(summarize, scoped_path(self.root, job.payload["path"]))
+            path = scoped_path(self.root, job.payload["path"])
+            async with self.paths.hold(path):
+                return await asyncio.to_thread(summarize, path)
         if job.kind == "collect":
-            async with self.workspace_writes:
+            async with self.paths.hold(scoped_path(self.root, job.payload["folder"])):
                 return await self.downloads.run(self.store.get(job.id))
         if job.kind == "simulated_message":
             return "Approved simulation recorded. No message was sent."
@@ -129,9 +132,14 @@ class Work:
 
     def stop(self) -> None:
         self.stopped = True
+        self.store.db.execute("INSERT OR REPLACE INTO settings VALUES ('queue_stopped','1')")
         for job in self.store.jobs():
             if job.state in {State.QUEUED, State.RUNNING, State.PAUSED, State.APPROVAL}:
                 self.change(job.id, State.CANCELLED)
+
+    def enable(self) -> None:
+        self.store.db.execute("DELETE FROM settings WHERE key='queue_stopped'")
+        self.stopped = False
 
     async def close(self) -> None:
         self.stopped = True
