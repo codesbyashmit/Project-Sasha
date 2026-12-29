@@ -5,7 +5,7 @@ from tzlocal import get_localzone
 
 from .local import LocalState, reminder_time
 from .models import State
-from .work import Work
+from .work import COLLECTIONS, Work
 
 ACTIVE = {State.QUEUED, State.RUNNING, State.PAUSED, State.RECOVERING, State.BLOCKED, State.APPROVAL}
 NUMBERS = dict(zip(("one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"),
@@ -45,6 +45,10 @@ class Router:
     def _single(self, text: str) -> str:
         command = text.rstrip("?!").strip()
         lower = command.casefold()
+        page = re.fullmatch(r"collect (?:the )?pdfs from (https?://[^\s]+)", command, re.I)
+        if page:
+            self.work.submit("collect_page", "PDF collection", {"url": page[1], "folder": "collected"})
+            return "Queued isolated PDF link discovery."
         routine = re.fullmatch(r"teach phrase (.+?)\s*=>\s*(.+)", command, re.I)
         if routine:
             if not self._routine_allowed(routine[2]):
@@ -107,7 +111,7 @@ class Router:
         return bool(re.fullmatch(r"open (?:calculator|notepad)\.?|summarize [^\r\n;]{1,512}", command, re.I))
 
     def _active_collection(self):
-        matches = [job for job in self.store.jobs() if job.kind == "collect" and job.state in
+        matches = [job for job in self.store.jobs() if job.kind in COLLECTIONS and job.state in
                    {State.QUEUED, State.RUNNING, State.PAUSED}]
         if len(matches) != 1:
             raise ValueError("Exactly one active PDF job is needed for that instruction.")
