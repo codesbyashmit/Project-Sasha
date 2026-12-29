@@ -7,4 +7,3 @@
 - Sasha's tray and the WisperDive notch run in separate interfaces.
 - One-time reminders surface while Sasha runs or after launch. Recurrence and launch at login are outside the current build.
 - Sasha does not expose live messaging, publishing, deletion, purchasing, or installation tools.
-
