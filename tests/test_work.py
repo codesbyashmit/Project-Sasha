@@ -1,5 +1,4 @@
 import asyncio
-from datetime import datetime
 from urllib.request import urlopen
 
 import pytest
