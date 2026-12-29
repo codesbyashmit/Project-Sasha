@@ -104,7 +104,7 @@ class Hud(QWidget):
         self._tab("Activity", self.activity)
         self.project = QLineEdit()
         self.project.setPlaceholderText("Project scope (blank means global)")
-        self.project.textChanged.connect(lambda *_: self.refresh_memories())
+        self.project.textChanged.connect(self.select_project)
         self.memory = QListWidget()
         self.memory_key, self.memory_value = QLineEdit(), QLineEdit()
         self.memory_key.setPlaceholderText("Preference or phrase")
@@ -370,6 +370,10 @@ class Hud(QWidget):
             item = QListWidgetItem(f"{row['key']} · {row['value']}")
             item.setData(Qt.ItemDataRole.UserRole, (row["key"], row["value"]))
             self.memory.addItem(item)
+
+    def select_project(self, name):
+        self.router.project = name
+        self.refresh_memories()
 
     def pick_memory(self, item):
         key, value = item.data(Qt.ItemDataRole.UserRole)
