@@ -1,0 +1,33 @@
+from sasha.dive import FakeDiveDriver
+from sasha.downloads import Downloads
+from sasha.local import LocalState
+from sasha.router import Router
+from sasha.store import Store
+from sasha.work import Work
+
+
+def test_phrase_corrections_persist_with_project_scope(tmp_path):
+    path = tmp_path / "state.sqlite3"
+    store = Store(path)
+    try:
+        local = LocalState(store)
+        work = Work(store, tmp_path, FakeDiveDriver(), Downloads(store, tmp_path), None)
+        router = Router(work, local)
+        assert "Saved phrase" in router.command("teach phrase my notes => summarize notes.md")
+        router.project = "Current"
+        router.command("teach phrase my notes => summarize revised.md")
+    finally:
+        store.close()
+
+    store = Store(path)
+    try:
+        router = Router(Work(store, tmp_path, FakeDiveDriver(), Downloads(store, tmp_path), None), LocalState(store))
+        assert router.command("my notes", spoken=True) is None
+        router.project = "Current"
+        router.command("Sasha, my notes.", spoken=True)
+        router.project = "Other"
+        router.command("my notes")
+        assert {job.payload["path"] for job in store.jobs()} == {"notes.md", "revised.md"}
+    finally:
+        store.close()
+
