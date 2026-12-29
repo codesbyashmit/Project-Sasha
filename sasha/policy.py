@@ -1,10 +1,11 @@
 import re
 from pathlib import Path
 
-from .models import CollectArgs, MessageArgs, NoteArgs, OpenArgs
+from .models import CollectArgs, MessageArgs, NoteArgs, OpenArgs, PageArgs
 
 TOOLS = {
     "collect": CollectArgs,
+    "collect_page": PageArgs,
     "notes": NoteArgs,
     "open_app": OpenArgs,
     "simulated_message": MessageArgs,
