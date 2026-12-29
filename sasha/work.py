@@ -40,7 +40,7 @@ class Work:
         return self.store.create(kind, title, validate(kind, payload))
 
     async def tick(self) -> None:
-        for job in self.store.recover_expired():
+        for job in self.store.recover_expired(frozenset(self.running)):
             await self.recover(job)
         if self.stopped:
             return
@@ -133,8 +133,8 @@ class Work:
     def stop(self) -> None:
         self.stopped = True
         self.store.db.execute("INSERT OR REPLACE INTO settings VALUES ('queue_stopped','1')")
-        for job in self.store.jobs():
-            if job.state in {State.QUEUED, State.RUNNING, State.PAUSED, State.APPROVAL}:
+        for state in (State.QUEUED, State.RUNNING, State.PAUSED, State.APPROVAL, State.RECOVERING):
+            for job in self.store.jobs(state):
                 self.change(job.id, State.CANCELLED)
 
     def enable(self) -> None:
