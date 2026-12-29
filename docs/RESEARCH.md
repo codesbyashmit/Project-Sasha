@@ -14,4 +14,3 @@ Sources checked December 31, 2026.
 | [Playwright isolation](https://playwright.dev/python/docs/browser-contexts) | Playwright 1.66.1 starts Edge with a fresh browser context for every link discovery. See [browser channels](https://playwright.dev/python/docs/browsers) and [network routing](https://playwright.dev/python/docs/network). | Each context receives a bounded HTML snapshot with scripts and secondary network access disabled. Links must stay on the user's source origin. |
 
 The native engine's [MIT license](../wisperdive/LICENSE) requires its copyright and permission notices to accompany substantial copies. Optional engine model downloads can be configured through a licensed mirror. The pinned payload sizes and SHA-256 digests remain in effect.
-
