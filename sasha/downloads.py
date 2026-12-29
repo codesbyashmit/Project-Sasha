@@ -26,7 +26,7 @@ class NoRedirects(HTTPRedirectHandler):
 def source_name(url: str, origin: str | None) -> str:
     parsed = urlsplit(url)
     if origin is None or f"{parsed.scheme}://{parsed.netloc}" != origin:
-        raise ValueError("The source is outside the locally configured demo origin.")
+        raise ValueError("The source is outside this job's authorized origin.")
     filename = parsed.path.rsplit("/", 1)[-1]
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,120}\.pdf", filename, re.I):
         raise ValueError("Expected a named PDF on the demo server.")
@@ -75,15 +75,15 @@ class Downloads:
             elif path.exists() or effect["status"] == "verified":
                 raise ReviewRequired(f"Checkpoint differs from disk: {effect['target']}")
 
-    async def run(self, job: Job) -> str:
-        args = CollectArgs.model_validate(job.payload)
+    async def run(self, job: Job, discovered_urls: list[str] | None = None) -> str:
+        args = self.collection_args(job, discovered_urls)
         entries = {url: source_name(url, self.origin) for url in args.urls}
         if len({name.casefold() for name in entries.values()}) != len(entries):
             raise ValueError("Multiple PDF URLs use the same filename.")
         self.reconcile(job.id)
         for url, name in entries.items():
             live = self.store.get(job.id)
-            current = CollectArgs.model_validate(live.payload)
+            current = self.collection_args(live, discovered_urls)
             if current.month == "march" and not re.search(r"(?:^|[-_])march(?:[-_.]|$)", name, re.I):
                 continue
             relative = str(Path(current.folder) / name)
@@ -99,7 +99,7 @@ class Downloads:
             live = self.store.get(job.id)
             if live.state.value != "running":
                 raise asyncio.CancelledError
-            current = CollectArgs.model_validate(live.payload)
+            current = self.collection_args(live, discovered_urls)
             if current.month == "march" and not re.search(r"(?:^|[-_])march(?:[-_.]|$)", name, re.I):
                 continue
             target = scoped_path(self.root, relative)
@@ -117,4 +117,10 @@ class Downloads:
             self.store.verify_effect(job.id, key, artifact=True)
         artifacts = self.store.artifacts(job.id)
         return f"Verified {len(artifacts)} PDF(s)." if artifacts else "No PDFs matched the current scope."
+
+    @staticmethod
+    def collection_args(job: Job, discovered_urls: list[str] | None) -> CollectArgs:
+        if discovered_urls is None:
+            return CollectArgs.model_validate(job.payload)
+        return CollectArgs(urls=discovered_urls, folder=job.payload["folder"], month=job.payload.get("month"))
 
