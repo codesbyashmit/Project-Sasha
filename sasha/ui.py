@@ -6,12 +6,12 @@ from zoneinfo import ZoneInfo
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QColor, QIcon, QPixmap
 from PySide6.QtWidgets import (
-    QApplication, QComboBox, QHBoxLayout, QInputDialog, QLabel, QLineEdit, QListWidget,
+    QApplication, QComboBox, QDialog, QDialogButtonBox, QHBoxLayout, QInputDialog, QLabel, QLineEdit, QListWidget,
     QListWidgetItem, QMenu, QMessageBox, QPushButton, QSystemTrayIcon, QTabWidget,
     QTextEdit, QVBoxLayout, QWidget,
 )
 
-from .capture import monitor_frame
+from .capture import monitor_frame, window_frame, windows_for_capture
 from .config import Settings
 from .hotkeys import Hotkeys
 from .models import State
@@ -254,20 +254,49 @@ class Hud(QWidget):
             self.feedback("No display is available.")
             return
         names = [f"{index + 1}. {screen.name()}" for index, screen in enumerate(screens)]
+        windows = windows_for_capture()
+        choices = [f"Display {name}" for name in names] + [
+            f"Window {index + 1}. {target.title[:100]}" for index, target in enumerate(windows)
+        ]
         selected, okay = QInputDialog.getItem(
-            self, "Send one screen frame", "Everything visible on this display will be sent to Gemini.",
-            names, 0, False,
+            self, "Select a screen source", "Choose a display or window to preview.", choices, 0, False,
         )
         if okay:
-            self.capture.setText("Sending screen frame to Gemini")
+            self.capture.setText("Capturing a local preview")
             await asyncio.sleep(0.15)
             try:
-                await self.voice.share(monitor_frame(screens[names.index(selected)]))
-                self.feedback("Sent one screen frame to Gemini.")
+                index = choices.index(selected)
+                jpeg = (monitor_frame(screens[index]) if index < len(screens)
+                        else window_frame(self.app.primaryScreen(), windows[index - len(screens)]))
+                self.capture.setText("Screen preview · waiting for approval")
+                if self.confirm_frame(jpeg):
+                    self.capture.setText("Sending screen frame to Gemini")
+                    await self.voice.share(jpeg)
+                    self.feedback("Sent one screen frame to Gemini.")
             except Exception as exc:
                 self.feedback(f"Screen share failed ({type(exc).__name__}).")
             finally:
                 self.release()
+
+    def confirm_frame(self, jpeg: bytes) -> bool:
+        dialog = QDialog(self)
+        dialog.setWindowTitle("Share this frame with Gemini?")
+        layout = QVBoxLayout(dialog)
+        preview = QLabel()
+        picture = QPixmap()
+        if not picture.loadFromData(jpeg, "JPEG"):
+            return False
+        preview.setPixmap(picture.scaled(760, 480, Qt.AspectRatioMode.KeepAspectRatio,
+                                         Qt.TransformationMode.SmoothTransformation))
+        layout.addWidget(preview)
+        buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
+        approve = buttons.button(QDialogButtonBox.StandardButton.Ok)
+        approve.setText("Send this frame")
+        buttons.button(QDialogButtonBox.StandardButton.Cancel).setDefault(True)
+        buttons.accepted.connect(dialog.accept)
+        buttons.rejected.connect(dialog.reject)
+        layout.addWidget(buttons)
+        return dialog.exec() == QDialog.DialogCode.Accepted
 
     def stop(self):
         self.work.stop()
