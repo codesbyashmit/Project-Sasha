@@ -42,4 +42,3 @@ sequenceDiagram
         Restart->>DB: Block for user review
     end
 ```
-
