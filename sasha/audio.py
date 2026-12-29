@@ -35,13 +35,10 @@ class Playback:
 class Audio:
     def __init__(self):
         self.record = False
-        self.failed = False
         self.frames: queue.Queue[bytes] = queue.Queue(maxsize=4)
         self.playback = Playback()
 
-    def _capture(self, data, _frames, _time, status):
-        if status.input_overflow:
-            self.failed = True
+    def _capture(self, data, _frames, _time, _status):
         if self.record:
             try:
                 self.frames.put_nowait(bytes(data))
