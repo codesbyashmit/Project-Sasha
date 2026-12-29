@@ -17,6 +17,7 @@ class Router:
         self.work, self.local = work, local
         self.store = work.store
         self.demo_urls = demo_urls or []
+        self.project = ""
 
     def status(self) -> str:
         pending = self.store.jobs()
@@ -44,6 +45,12 @@ class Router:
     def _single(self, text: str) -> str:
         command = text.rstrip("?!").strip()
         lower = command.casefold()
+        routine = re.fullmatch(r"teach phrase (.+?)\s*=>\s*(.+)", command, re.I)
+        if routine:
+            if not self._routine_allowed(routine[2]):
+                raise ValueError("A phrase can open Calculator or Notepad, or summarize one notes file.")
+            self.local.remember(self.project, "phrase: " + routine[1], routine[2])
+            return f"Saved phrase “{routine[1]}”."
         if lower in {"status", "where were we", "how are my jobs going"} or lower.startswith(("how's the pdf", "how’s the pdf")):
             return self.status()
         if lower.startswith("pause ") and "pdf" in lower:
@@ -78,11 +85,11 @@ class Router:
             return f"Reminder saved for {due.strftime('%Y-%m-%d %I:%M %p %Z')}."
         memory = re.fullmatch(r"remember (.+?)\s*=\s*(.+)", command, re.I)
         if memory:
-            self.local.remember("", memory[1], memory[2])
+            self.local.remember(self.project, memory[1], memory[2])
             return f"Saved preference {memory[1]}."
         forget = re.fullmatch(r"forget (.+)", command, re.I)
         if forget:
-            self.local.forget("", forget[1])
+            self.local.forget(self.project, forget[1])
             return "Removed that memory."
         example = re.fullmatch(r"simulate message to ([^:]+):\s*(.+)", command, re.I)
         if example:
@@ -90,7 +97,14 @@ class Router:
                 "recipient": example[1].strip(), "message": example[2],
             })
             return "Queued simulation for native review."
+        saved = self.local.preference(self.project, "phrase: " + lower.rstrip("."))
+        if saved and self._routine_allowed(saved):
+            return self._single(saved)
         raise ValueError("Try 'status', 'open Calculator', 'summarize notes.md', or 'remind me in 2 minutes to review'.")
+
+    @staticmethod
+    def _routine_allowed(command: str) -> bool:
+        return bool(re.fullmatch(r"open (?:calculator|notepad)\.?|summarize [^\r\n;]{1,512}", command, re.I))
 
     def _active_collection(self):
         matches = [job for job in self.store.jobs() if job.kind == "collect" and job.state in
