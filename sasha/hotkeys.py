@@ -43,4 +43,3 @@ class Hotkeys(QAbstractNativeEventFilter):
             for identifier in self.ids:
                 ctypes.windll.user32.UnregisterHotKey(None, identifier)
             self.app.removeNativeEventFilter(self)
-
