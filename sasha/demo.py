@@ -59,4 +59,3 @@ def demo_server(root: Path, *, port: int = 18746) -> Iterator[tuple[str, list[st
         server.shutdown()
         server.server_close()
         thread.join()
-
