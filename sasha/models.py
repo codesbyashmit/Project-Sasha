@@ -70,4 +70,3 @@ class OpenArgs(ToolArgs):
 class MessageArgs(ToolArgs):
     recipient: str = Field(min_length=1, max_length=100)
     message: str = Field(min_length=1, max_length=1000)
-
