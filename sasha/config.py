@@ -29,4 +29,3 @@ class Settings(BaseModel):
             live_model=os.environ.get("SASHA_LIVE_MODEL", "gemini-live-duplex-1"),
             voice=os.environ.get("SASHA_VOICE", "Kore"),
         )
-
