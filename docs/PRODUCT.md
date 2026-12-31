@@ -6,7 +6,7 @@ Build **Sasha**, a persistent, voice-enabled AI desktop assistant for Windows th
 
 - Hold natural spoken conversations with interruptions/barge-in.
 - See a user-authorized window, monitor, or screenshot when needed.
-- Delegate desktop and browser work through **BUA Dive**.
+- Delegate desktop and browser work through **WisperDive**.
 - Execute safe local actions through typed tools.
 - Run multiple independent jobs concurrently while serializing access to shared resources.
 - Remember projects, preferences, corrections, routines, conversations, and delegated work.
@@ -38,8 +38,8 @@ Sasha must reconcile stored state with actual external state before answering or
 
 Do not build around these failure-prone assumptions:
 
-1. **Do not assume BUA Dive is persistent.** Treat it as a replaceable execution engine. Sasha’s local orchestrator and database—not Dive or an LLM conversation—own durable job state.
-2. **Do not assume BUA Dive is affiliated with, or an open-source version of, any OpenAI product.** Treat that claim as unverified.
+1. **Do not assume WisperDive is persistent.** Treat it as a replaceable execution engine. Sasha’s local orchestrator and database—not Dive or an LLM conversation—own durable job state.
+2. **Do not assume WisperDive is affiliated with, or an open-source version of, any OpenAI product.** Treat that claim as unverified.
 3. **Do not assume a product called “Gemini Live Duplex” exists.** Use the currently documented Gemini Live API and exact supported model IDs. “Full duplex” is our audio-pipeline requirement, not a product name.
 4. **Do not let two jobs control the Windows mouse, keyboard, or foreground window simultaneously.** Parallel agents fighting over global input will make the system unreliable.
 5. **Do not resume side effects blindly after a crash.** Chat history is not a checkpoint. Verify downloads, files, browser state, messages, and other effects before retrying.
@@ -54,7 +54,7 @@ Do not build around these failure-prone assumptions:
 Before selecting APIs:
 
 1. Inspect the current workspace and existing Git state. Preserve existing work. Do not perform destructive Git operations.
-2. Locate BUA Dive.
+2. Locate WisperDive.
    - Read its README, license, releases, source, configuration, and issue-relevant documentation.
    - Determine its actual language, runtime, process lifecycle, supported operating systems, desktop/browser capabilities, and licensing constraints.
    - Determine whether it exposes MCP, HTTP, stdio, websockets, a Python/Node API, or another interface.
@@ -70,7 +70,7 @@ Before selecting APIs:
    - Verified capabilities versus assumptions.
    - Exact SDK/model versions used.
    - License constraints.
-   - A capability matrix for BUA Dive and Gemini.
+   - A capability matrix for WisperDive and Gemini.
    - Any feature rejected because the API does not support it.
 6. If network research is unavailable, mark capabilities `UNVERIFIED`; never invent documentation, citations, methods, model names, or repository features.
 
@@ -88,14 +88,14 @@ Adapt to the existing repository where necessary, but otherwise use:
 - SQLAlchemy 2 or a similarly maintained data layer; use Alembic if SQLAlchemy is selected.
 - Pydantic for configuration, tool arguments, event payloads, and integration boundaries.
 - Structured JSON logs with correlation IDs and secret redaction.
-- The official MCP SDK when BUA Dive’s MCP support is verified.
+- The official MCP SDK when WisperDive’s MCP support is verified.
 - Windows UI Automation for semantic desktop controls where possible; coordinate clicking is a fallback, not the primary strategy.
 - A supported audio capture/playback library with nonblocking callbacks.
 - Local VAD and acoustic echo cancellation/noise suppression where practical. Headphones may be recommended for the first version, but do not silently depend on them.
 - `pytest`, async tests, Qt tests where useful, fake clocks, fake model transports, and fake Dive drivers.
 - Optional Ollama support behind a model adapter; detect actual hardware and benchmark before claiming real-time offline voice performance.
 
-Keep BUA Dive as a supervised sidecar or external process when appropriate. Do not rewrite it merely to make the architecture aesthetically uniform.
+Keep WisperDive as a supervised sidecar or external process when appropriate. Do not rewrite it merely to make the architecture aesthetically uniform.
 
 # ARCHITECTURE
 
@@ -118,7 +118,7 @@ Text/UI Input ──────────────────────
                                    │        ▼
                                    │   Typed Tool Gateway
                                    │        │
-                                   │        ├── BUA Dive Adapter
+                                   │        ├── WisperDive Adapter
                                    │        ├── Windows/UIA Adapter
                                    │        ├── File/Notes Adapter
                                    │        ├── Reminder Adapter
@@ -165,7 +165,7 @@ class DesktopDriver(Protocol):
 
 Implement:
 
-A real BUA Dive driver when integration details are available.
+A real WisperDive driver when integration details are available.
 A deterministic fake driver for tests.
 Health checks, timeouts, bounded reconnects, exponential backoff with jitter, and process cleanup.
 Normalization of Dive events into Sasha’s internal event schema.
@@ -435,7 +435,7 @@ SQLite schema, migrations, repositories, event log, job state machine, and recov
 Scheduler, resource locks, cancellation, policy engine, approvals, and audit trail.
 Tray/HUD with fake model and fake Dive drivers.
 Reminder service and memory service.
-Real BUA Dive integration and one safe desktop/browser workflow.
+Real WisperDive integration and one safe desktop/browser workflow.
 Gemini Live voice integration, tool loop, barge-in, and reconnect behavior.
 Screen context with privacy controls.
 Multi-job orchestration, steering, restart recovery, and status responses.
