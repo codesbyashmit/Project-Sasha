@@ -6,7 +6,7 @@ from zoneinfo import ZoneInfo
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QColor, QIcon, QPixmap
 from PySide6.QtWidgets import (
-    QApplication, QComboBox, QDialog, QDialogButtonBox, QHBoxLayout, QInputDialog, QLabel, QLineEdit, QListWidget,
+    QApplication, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QHBoxLayout, QInputDialog, QLabel, QLineEdit, QListWidget,
     QListWidgetItem, QMenu, QMessageBox, QPushButton, QSystemTrayIcon, QTabWidget,
     QTextEdit, QVBoxLayout, QWidget,
 )
@@ -95,6 +95,8 @@ class Hud(QWidget):
         self.dialogue = QTextEdit()
         self.dialogue.setReadOnly(True)
         self.dialogue.document().setMaximumBlockCount(300)
+        for row in self.local.recent_turns():
+            self.feedback(f"{row['role']} · {row['text']}")
         self._tab("Conversation", self.dialogue)
         self.reminders = QTextEdit()
         self.reminders.setReadOnly(True)
@@ -117,10 +119,15 @@ class Hud(QWidget):
         preset = self.store.db.execute("SELECT value FROM settings WHERE key='personality'").fetchone()
         self.personality.setCurrentText(preset[0] if preset else "warm")
         self.personality.currentTextChanged.connect(self.save_personality)
+        self.save_transcripts = QCheckBox("Remember recent conversation locally")
+        retention = self.store.db.execute("SELECT value FROM settings WHERE key='transcript_retention'").fetchone()
+        self.save_transcripts.setChecked(retention is not None and retention[0] == "1")
+        self.save_transcripts.toggled.connect(self.set_transcript_retention)
         self._tab("Settings", QLabel(f"Model · {settings.live_model}\nVoice · {settings.voice}\n"
                                    "Ctrl+Alt+F9 · Hold to talk\nCtrl+Alt+F12 · Stop everything\n"
                                    "Voice and screen sharing require explicit activation."),
-                  QLabel("Personality (applies to the next voice session)"), self.personality)
+                  QLabel("Personality (applies to the next voice session)"), self.personality,
+                  self.save_transcripts, self._button("Clear conversation history", self.clear_conversation))
 
         self.input = QLineEdit()
         self.input.setPlaceholderText("Try “open Calculator” or “remind me in 2 minutes to review”")
@@ -179,6 +186,7 @@ class Hud(QWidget):
         request = self.input.text()
         self.input.clear()
         self.feedback("You · " + request)
+        self.retain_turn("You", request)
         self.submit(request)
         self.tabs.setCurrentIndex(1)
 
@@ -187,6 +195,7 @@ class Hud(QWidget):
             response = self.router.command(request, spoken=spoken)
             if response:
                 self.feedback("Sasha · " + response)
+                self.retain_turn("Sasha", response)
         except ValueError as exc:
             self.feedback("Sasha · " + str(exc))
 
@@ -198,6 +207,7 @@ class Hud(QWidget):
         if not text.strip():
             return
         self.feedback(("You" if source == "user" else "Sasha") + " · " + text)
+        self.retain_turn("You" if source == "user" else "Sasha", text)
         if source == "user":
             intent = text.strip().casefold().rstrip(".!?")
             if intent in {"sasha stop talking", "sasha, stop talking"}:
@@ -323,6 +333,17 @@ class Hud(QWidget):
 
     def save_personality(self, preset):
         self.store.db.execute("INSERT OR REPLACE INTO settings VALUES ('personality',?)", (preset,))
+
+    def retain_turn(self, role, text):
+        if self.save_transcripts.isChecked():
+            self.local.remember_turn(role, text)
+
+    def set_transcript_retention(self, enabled):
+        self.store.db.execute("INSERT OR REPLACE INTO settings VALUES ('transcript_retention',?)", (str(int(enabled)),))
+
+    def clear_conversation(self):
+        self.local.forget_conversation()
+        self.dialogue.clear()
 
     def selected_job(self):
         item = self.jobs.currentItem()
