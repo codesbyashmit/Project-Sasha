@@ -6,7 +6,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from PySide6.QtCore import Qt, QTimer
-from PySide6.QtGui import QColor, QIcon, QPixmap
+from PySide6.QtGui import QColor, QFont, QFontDatabase, QIcon, QPixmap
 from PySide6.QtWidgets import (
     QApplication, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QHBoxLayout, QInputDialog, QLabel, QLineEdit, QListWidget,
     QListWidgetItem, QMenu, QMessageBox, QPushButton, QSystemTrayIcon, QTabWidget,
@@ -37,6 +37,15 @@ def icon() -> QIcon:
     mark = QPixmap(32, 32)
     mark.fill(QColor("#9c182e"))
     return QIcon(mark)
+
+
+def load_desktop_font(app: QApplication) -> None:
+    packaged = bundle_dir()
+    fonts = (packaged / "branding" if packaged
+             else Path(__file__).resolve().parents[1] / "wisperdive/assets/fonts")
+    regular = QFontDatabase.addApplicationFont(str(fonts / "Inter-Regular.ttf"))
+    QFontDatabase.addApplicationFont(str(fonts / "Inter-SemiBold.ttf"))
+    app.setFont(QFont("Inter" if regular >= 0 else "Segoe UI", 10))
 
 
 class Hud(QWidget):

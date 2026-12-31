@@ -21,7 +21,7 @@ from .profile import Profile
 from .router import Router
 from .store import Store
 from .startup import mark_installed_process
-from .ui import Hud, icon
+from .ui import Hud, icon, load_desktop_font
 from .windows import verify_window
 from .work import Work
 
@@ -48,6 +48,7 @@ def main() -> int:
     app = QApplication([])
     app.setApplicationName("Sasha")
     app.setWindowIcon(icon())
+    load_desktop_font(app)
     app.setQuitOnLastWindowClosed(False)
     lock = QLockFile(str(settings.data_dir / "sasha.lock"))
     if not lock.tryLock(0):

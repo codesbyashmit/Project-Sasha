@@ -59,8 +59,8 @@ class Onboarding(QWizard):
         self.setOption(QWizard.WizardOption.NoBackButtonOnStartPage)
         self.setButtonText(QWizard.WizardButton.FinishButton, "Save setup")
         self.setButtonText(QWizard.WizardButton.CancelButton, "Set up later" if profile is None else "Cancel")
-        self.setMinimumSize(680, 465)
-        self.resize(750, 520)
+        self.setMinimumSize(680, 430)
+        self.resize(750, 460)
         self.setStyleSheet("""
             QWizard, QWizardPage, QWidget { background: #191519; color: #f6ecef; }
             QLabel { color: #e3d5db; }

@@ -14,6 +14,8 @@ datas += [
     (str(root / "wisperdive/LICENSE"), "engine"),
     (str(assets / "fonts/Inter-LICENSE.txt"), "engine"),
     (str(build / "branding/sasha.png"), "branding"),
+    (str(assets / "fonts/Inter-Regular.ttf"), "branding"),
+    (str(assets / "fonts/Inter-SemiBold.ttf"), "branding"),
 ]
 for directory in (build / "browser").iterdir():
     if directory.is_dir() and directory.name.startswith(("chromium_headless_shell-", "ffmpeg-", "winldd-")):
