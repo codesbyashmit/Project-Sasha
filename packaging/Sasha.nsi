@@ -1,7 +1,8 @@
 Unicode true
 ManifestDPIAware true
 RequestExecutionLevel user
-SetCompressor zlib
+SetCompress off
+SetDatablockOptimize off
 
 !include "MUI2.nsh"
 !include "x64.nsh"
