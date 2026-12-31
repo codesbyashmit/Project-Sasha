@@ -37,9 +37,19 @@ class Router:
         if not request or len(request) > 2000:
             raise ValueError("Use a command under 2,000 characters.")
         # Compound requests have explicit local branches; file contents never enter this parser.
-        common = re.split(r"[.;]\s+while (?:that[’']?s running|that runs)\s*,?\s*|\s+and (?=remind me )",
+        common = re.split(r"[,.;]?\s+while (?:that[’']s running|that is running|that runs)\s*,?\s*|\s+and (?=remind me )",
                           request, flags=re.I)
-        return "\n".join(self._single(part.strip()) for part in common if part.strip())
+        results = []
+        for part in common:
+            if not part.strip():
+                continue
+            try:
+                results.append(self._single(part.strip()))
+            except ValueError as exc:
+                if len(common) == 1:
+                    raise
+                results.append(str(exc))
+        return "\n".join(results)
 
     def _single(self, text: str) -> str:
         command = text.rstrip("?!").strip()
