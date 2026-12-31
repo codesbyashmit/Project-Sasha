@@ -64,13 +64,13 @@ fn model_file(model: SpeechModel) -> PinnedFile {
 const REFLEX_FILES: [PinnedFile; 2] = [
     (
         "dive-reflex-0.6b-Q4_K_M.gguf",
-        "https://huggingface.co/alisharjeell/dive-reflex-0.6b-gguf/resolve/96c731cf7c293beb2a19d89d8ac44c5e2aeb7e77/dive-reflex-0.6b-Q4_K_M.gguf",
+        "WISPERDIVE_REFLEX_MIRROR",
         396_710_688,
         "d9dd88d35ca1f8e4cfe5508b11ac233b6abfa2a21590388d606010ba2359e829",
     ),
     (
         "dive_ril.gbnf",
-        "https://huggingface.co/alisharjeell/dive-reflex-0.6b-gguf/resolve/96c731cf7c293beb2a19d89d8ac44c5e2aeb7e77/dive_ril.gbnf",
+        "WISPERDIVE_REFLEX_MIRROR",
         1_290,
         "0fb3b192c0987cfadc65eb20ac0b751868715851646701ab8f415a84070104b4",
     ),
@@ -102,19 +102,19 @@ const ONEJEV_FILES: [PinnedFile; 2] = [
 const DIVE_VISION_FILES: [PinnedFile; 3] = [
     (
         wisperdive_providers::onejev::DIVE_VISION_MODEL_FILE,
-        "https://huggingface.co/alisharjeell/dive-vision-0.8b-gguf/resolve/0356c51e59634c91aa792ef7d08908efd0d90226/dive-vision-0.8b-Q4_K_M.gguf",
+        "WISPERDIVE_VISION_MIRROR",
         534_707_392,
         "611a2180fdbaa3159064e646dae84a4fd08340d4d6acc02d22dea663e78769f7",
     ),
     (
         wisperdive_providers::onejev::DIVE_VISION_MMPROJ_FILE,
-        "https://huggingface.co/alisharjeell/dive-vision-0.8b-gguf/resolve/0356c51e59634c91aa792ef7d08908efd0d90226/dive-vision-0.8b.mmproj-Q8_0.gguf",
+        "WISPERDIVE_VISION_MIRROR",
         115_923_136,
         "f1d6ceca3b686467071107762003623c2df972adce71f37953eb8f93126006f5",
     ),
     (
         "dive_vision_ril.gbnf",
-        "https://huggingface.co/alisharjeell/dive-vision-0.8b-gguf/resolve/0356c51e59634c91aa792ef7d08908efd0d90226/dive_vision_ril.gbnf",
+        "WISPERDIVE_VISION_MIRROR",
         1_336,
         "01a4677b990a95a840b891a2aaed4a3476f0e0f471175ed41f62880ef9cad5c3",
     ),
@@ -471,6 +471,16 @@ async fn download_pinned_set_with_client(
             continue;
         }
         let stage = dir.join(format!("{name}.part"));
+        let mirror_url;
+        let url = if url.starts_with("WISPERDIVE_") {
+            let base = std::env::var(url)
+                .with_context(|| format!("Set {url} to the HTTPS URL of a licensed model mirror"))?;
+            ensure!(base.starts_with("https://"), "Model mirrors must use HTTPS");
+            mirror_url = format!("{}/{name}", base.trim_end_matches('/'));
+            &mirror_url
+        } else {
+            url
+        };
         download_one_verified(
             client,
             name,
