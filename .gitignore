@@ -3,6 +3,8 @@
 /.pytest_cache/
 /.ruff_cache/
 /.sasha-demo/
+/.build/
+/dist/
 /wisperdive/target/
 .env
 __pycache__/
