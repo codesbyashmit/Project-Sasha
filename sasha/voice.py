@@ -45,6 +45,7 @@ class Voice:
         self.task: asyncio.Task | None = None
         self.socket = None
         self.ready = False
+        self.push_held = False
         self.last_frame = 0.0
         self.finish = asyncio.Event()
 
@@ -55,9 +56,10 @@ class Voice:
             self.finish.clear()
             self.task = asyncio.create_task(self._run(preset))
 
-    def listen(self, active: bool) -> None:
+    def listen(self, active: bool, *, push: bool = False) -> None:
         self.audio.record = active
-        if active:
+        self.push_held = push
+        if push:
             self.audio.playback.interrupt()
         else:
             self.audio.playback.interrupt(muted=False)
@@ -167,7 +169,7 @@ class Voice:
             if kind == "error":
                 raise ValueError("Gemini returned a live session error.")
             if kind == "output.audio.start":
-                if not self.audio.record:
+                if not self.push_held:
                     self.audio.playback.interrupt(muted=False)
                 self.changed("Speaking")
             if kind == "output.audio.append" and event.get("data"):
@@ -195,5 +197,5 @@ class Voice:
                 await send(socket, {"event_type": "function_result", "call_id": event["call_id"],
                                     "name": event["name"], "is_error": not allowed,
                                     "result": {"status": self.status()} if allowed else {"error": "Unsupported tool"}})
-        return False
+        return not self.finish.is_set()
 
