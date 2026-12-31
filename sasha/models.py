@@ -57,6 +57,12 @@ class CollectArgs(ToolArgs):
     month: Literal["march"] | None = None
 
 
+class PageArgs(ToolArgs):
+    url: str = Field(min_length=12, max_length=2000)
+    folder: str
+    month: Literal["march"] | None = None
+
+
 class OpenArgs(ToolArgs):
     app: Literal["Calculator", "Notepad"]
 
