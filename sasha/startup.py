@@ -26,12 +26,13 @@ def set_enabled(enabled: bool) -> None:
 
     import winreg
 
-    with winreg.CreateKeyEx(winreg.HKEY_CURRENT_USER, RUN_KEY, 0, winreg.KEY_SET_VALUE) as key:
-        if enabled:
+    if enabled:
+        with winreg.CreateKeyEx(winreg.HKEY_CURRENT_USER, RUN_KEY, 0, winreg.KEY_SET_VALUE) as key:
             command = subprocess.list2cmdline([sys.executable, "--tray"])
             winreg.SetValueEx(key, RUN_VALUE, 0, winreg.REG_SZ, command)
-        else:
-            try:
+    else:
+        try:
+            with winreg.OpenKey(winreg.HKEY_CURRENT_USER, RUN_KEY, 0, winreg.KEY_SET_VALUE) as key:
                 winreg.DeleteValue(key, RUN_VALUE)
-            except FileNotFoundError:
-                pass
+        except FileNotFoundError:
+            pass

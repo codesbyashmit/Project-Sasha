@@ -1,7 +1,10 @@
 import hashlib
+import logging
 import os
 import sys
 from pathlib import Path
+
+logger = logging.getLogger(__name__)
 
 
 class Credentials:
@@ -21,21 +24,25 @@ class Credentials:
         try:
             item = win32cred.CredRead(self.target, win32cred.CRED_TYPE_GENERIC, 0)
         except pywintypes.error as exc:
-            if exc.winerror == 1168:
-                return None
-            raise
-        return item["CredentialBlob"].decode("utf-8")
+            if exc.winerror != 1168:
+                logger.warning("Windows Credential Manager read failed (%d)", exc.winerror)
+            return None
+        return item["CredentialBlob"].decode("utf-8", errors="replace")
 
     def write(self, secret: str) -> None:
+        import pywintypes
         import win32cred
 
-        win32cred.CredWrite({
-            "Type": win32cred.CRED_TYPE_GENERIC,
-            "TargetName": self.target,
-            "UserName": "Gemini",
-            "Persist": win32cred.CRED_PERSIST_LOCAL_MACHINE,
-            "CredentialBlob": secret.encode("utf-8"),
-        }, 0)
+        try:
+            win32cred.CredWrite({
+                "Type": win32cred.CRED_TYPE_GENERIC,
+                "TargetName": self.target,
+                "UserName": "Gemini",
+                "Persist": win32cred.CRED_PERSIST_LOCAL_MACHINE,
+                "CredentialBlob": secret.encode("utf-8"),
+            }, 0)
+        except pywintypes.error:
+            raise OSError("Windows Credential Manager could not save the key.") from None
 
     def delete(self) -> None:
         import pywintypes
@@ -45,4 +52,4 @@ class Credentials:
             win32cred.CredDelete(self.target, win32cred.CRED_TYPE_GENERIC, 0)
         except pywintypes.error as exc:
             if exc.winerror != 1168:
-                raise
+                raise OSError("Windows Credential Manager could not remove the key.") from None
