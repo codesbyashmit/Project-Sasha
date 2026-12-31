@@ -115,4 +115,3 @@ class Router:
         if len(matches) != 1:
             raise ValueError("Exactly one active PDF job is needed for that instruction.")
         return matches[0]
-
