@@ -861,7 +861,7 @@ mod tests {
         let store = MemoryStore::in_dir(dir.clone());
 
         store.record_visit(
-            Some("https://www.youtube.com/@alisharjeelofficial"),
+            Some("https://www.youtube.com/@ExampleMaintainer"),
             "Example Maintainer",
             "Main: Example Maintainer - YouTube",
             "Dia.exe",
