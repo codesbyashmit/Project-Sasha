@@ -990,11 +990,11 @@ fn paint_compact_notch(
     let h = (lh * scale).round().max(1.0);
     let mut frame = Pixmap::new(w as u32, h as u32)?;
 
-    // Pure borderless obsidian notch — zero glow underneath, zero outline!
+    // Borderless red notch — zero glow underneath, zero outline!
     let bottom_r = (13.0 + t * 5.0 + (extra_h / 40.0).min(1.0) * 3.0) * scale;
     let body = notch_path(w, h, bottom_r, rows.floating)?;
     let mut paint = Paint::default();
-    paint.set_color(Color::BLACK);
+    paint.set_color(Color::from_rgba8(126, 18, 32, 255));
     paint.anti_alias = true;
     frame.fill_path(&body, &paint, FillRule::Winding, Transform::identity(), None);
 
@@ -1003,7 +1003,7 @@ fn paint_compact_notch(
     let (phase, primary_label, sub_label) = resolve_compact_phase(rows);
     let sec = rows.seconds;
 
-    // Crisp BUA logo on left — zero glow or ring behind logo!
+    // Crisp WisperDive logo on left — zero glow or ring behind logo!
     let logo_size = (15.0 + t * 3.0) * scale;
     let logo_cx = 20.0 + t * 2.0;
     let logo_scale = logo_size / 256.0;
@@ -1382,16 +1382,16 @@ fn paint_notch(
     let h = (lh * scale).round().max(1.0);
     let mut frame = Pixmap::new(w as u32, h as u32)?;
 
-    // Pure borderless obsidian MacBook notch — ZERO white outline!
+    // Borderless red notch — ZERO white outline!
     let body = notch_path(w, h, (13.0 + t * 9.0) * scale, rows.floating)?;
     let mut paint = Paint::default();
-    paint.set_color(Color::BLACK);
+    paint.set_color(Color::from_rgba8(126, 18, 32, 255));
     paint.anti_alias = true;
     frame.fill_path(&body, &paint, FillRule::Winding, Transform::identity(), None);
 
     let transform = Transform::from_scale(scale, scale);
 
-    // Crisp BUA PNG logo on the left (present in both idle pill and Row 1 of expanded notch!)
+    // Crisp WisperDive PNG logo on the left (present in both idle pill and Row 1 of expanded notch!)
     let logo_size = (15.0 + t * 3.0) * scale;
     let logo_x = (14.0 + t * 1.0) * scale;
     let logo_y = ((IDLE_H as f32 * 0.5) * (1.0 - t) + (ROW1_Y0 + ROW1_H * 0.5) * t) * scale
