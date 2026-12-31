@@ -1,5 +1,4 @@
 using System;
-using System.Globalization;
 using System.Linq;
 using System.Speech.Recognition;
 using System.Threading;
@@ -12,6 +11,12 @@ internal static class SashaWake
     {
         Console.WriteLine(message);
         Console.Out.Flush();
+    }
+
+    private static void Signal(EventWaitHandle done)
+    {
+        try { done.Set(); }
+        catch (ObjectDisposedException) { }
     }
 
     private static RecognizerInfo EnglishRecognizer()
@@ -38,14 +43,14 @@ internal static class SashaWake
                 {
                     matched = true;
                     Emit("DETECTED");
-                    done.Set();
+                    Signal(done);
                 }
             };
             recognizer.RecognizeCompleted += delegate(object sender, RecognizeCompletedEventArgs args)
             {
                 if (args.Error != null && !matched)
                     Emit("ERROR recognition");
-                done.Set();
+                Signal(done);
             };
             recognizer.SetInputToDefaultAudioDevice();
             recognizer.RecognizeAsync(RecognizeMode.Multiple);
@@ -56,8 +61,7 @@ internal static class SashaWake
             {
                 try { while (Console.Read() != -1) { } }
                 catch (System.IO.IOException) { }
-                try { done.Set(); }
-                catch (ObjectDisposedException) { }
+                Signal(done);
             });
             watchParent.IsBackground = true;
             watchParent.Start();
