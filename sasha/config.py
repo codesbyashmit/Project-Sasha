@@ -18,7 +18,9 @@ class Settings(BaseModel):
         load_dotenv(Path.cwd() / ".env")
         workspace = Path(os.environ.get("SASHA_WORKSPACE", str(Path.cwd()))).resolve()
         default_data_dir = Path(os.environ.get("LOCALAPPDATA", str(Path.home()))) / "Sasha"
-        default_exe = workspace / "wisperdive/target/release/wisperdive.exe"
+        release = workspace / "wisperdive/target/release/wisperdive.exe"
+        debug = workspace / "wisperdive/target/debug/wisperdive.exe"
+        default_exe = release if release.is_file() or not debug.is_file() else debug
         return cls(
             workspace=workspace,
             data_dir=Path(os.environ.get("SASHA_DATA_DIR", str(default_data_dir))).resolve(),
