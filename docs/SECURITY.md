@@ -6,4 +6,5 @@
 - Files are resolved under an explicit workspace root. Downloads are bound to one explicit public HTTPS origin or the local fixture origin, with size limits, no redirects, and create-only output. Edge parses a bounded static snapshot with scripts and secondary requests disabled and inherits no signed-in browser data.
 - The simulated message requires native approval for its exact normalized content and revision. Its effect is local only.
 - SQLite stores job data, reminders, and user-saved memories. Local filesystem permissions control access.
+- Conversation text retention is off by default. When enabled, up to 40 redacted recent turns are retained locally and can be cleared in Settings.
 - The app communicates with WisperDive over private stdio. Its native engine retains the MIT notice.
