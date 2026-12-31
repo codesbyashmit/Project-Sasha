@@ -148,10 +148,18 @@ FunctionEnd
 Section "Uninstall"
   SetOutPath "$TEMP"
   ClearErrors
+  IfFileExists "$INSTDIR\app" 0 next_runtime
   RMDir /r "$INSTDIR\app"
+  IfErrors uninstall_failed
+  next_runtime:
+  IfFileExists "$INSTDIR\app.next" 0 previous_runtime
   RMDir /r "$INSTDIR\app.next"
+  IfErrors uninstall_failed
+  previous_runtime:
+  IfFileExists "$INSTDIR\app.previous" 0 remove_registration
   RMDir /r "$INSTDIR\app.previous"
   IfErrors uninstall_failed
+  remove_registration:
   ReadRegStr $0 HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "ProjectSasha"
   StrCmp $0 '$\"$INSTDIR\app\Sasha.exe$\" --tray' clear_startup
   StrCmp $0 "$INSTDIR\app\Sasha.exe --tray" clear_startup keep_startup
