@@ -4133,7 +4133,7 @@ fn handle_close_request(s: &mut CompanionState, _tx: &mut Tx) -> CloseResponse {
     }
 }
 
-/// Applies the executable's embedded BUA PNG icon (`wisperdive.ico` resource #1) to our Win32 window
+/// Applies the executable's embedded WisperDive icon (`wisperdive.ico` resource #1) to our Win32 window
 /// so the Windows taskbar and Alt-Tab switcher show the crisp WisperDive logo instead of a generic exe icon.
 #[cfg(windows)]
 fn apply_window_icon_from_exe() {
