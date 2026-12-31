@@ -32,5 +32,9 @@ Enter this request in the HUD.
 
 The demo binds a local fixture server on `127.0.0.1:18746`, uses explicit fixture URLs and a fake native driver, and keeps its data under `.sasha-demo`. Typed commands and reminders require no cloud key. Normal user state lives under `%LOCALAPPDATA%\Sasha`.
 
+For the isolated browser path, enter `collect PDFs from http://127.0.0.1:18746/index.html` in demo mode. In normal mode, use a public HTTPS page with direct PDF links. Files land in the workspace's `collected` folder. This workflow needs Microsoft Edge.
+
+Use `teach phrase my report => summarize notes.md` to save a shortcut. Selecting a project in the Memory tab scopes future edits and phrase resolution.
+
 [Product brief](docs/PRODUCT.md) · [Research](docs/RESEARCH.md) · [Architecture](docs/ARCHITECTURE.md) · [Recovery](docs/RECOVERY.md) · [Security](docs/SECURITY.md) · [Testing](docs/TESTING.md) · [Limitations](docs/LIMITATIONS.md) · [Native engine MIT notice](wisperdive/LICENSE)
 
