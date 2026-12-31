@@ -14,6 +14,7 @@ VIProductVersion "${VERSION}.0"
 VIAddVersionKey "ProductName" "Sasha"
 VIAddVersionKey "FileDescription" "Sasha desktop assistant installer"
 VIAddVersionKey "FileVersion" "${VERSION}"
+VIAddVersionKey "LegalCopyright" "Project Sasha contributors"
 
 !define MUI_ABORTWARNING
 !define MUI_ICON "${BRANDICON}"
@@ -145,6 +146,12 @@ Function un.onInit
 FunctionEnd
 
 Section "Uninstall"
+  SetOutPath "$TEMP"
+  ClearErrors
+  RMDir /r "$INSTDIR\app"
+  RMDir /r "$INSTDIR\app.next"
+  RMDir /r "$INSTDIR\app.previous"
+  IfErrors uninstall_failed
   ReadRegStr $0 HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "ProjectSasha"
   StrCmp $0 '$\"$INSTDIR\app\Sasha.exe$\" --tray' clear_startup
   StrCmp $0 "$INSTDIR\app\Sasha.exe --tray" clear_startup keep_startup
@@ -154,10 +161,12 @@ Section "Uninstall"
     Delete "$SMPROGRAMS\Sasha.lnk"
     DeleteRegKey HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\ProjectSasha"
     DeleteRegKey HKCU "Software\ProjectSasha"
-    RMDir /r "$INSTDIR\app"
-    RMDir /r "$INSTDIR\app.next"
-    RMDir /r "$INSTDIR\app.previous"
     Delete "$INSTDIR\.sasha-install"
     Delete "$INSTDIR\Uninstall.exe"
     RMDir "$INSTDIR"
+    Goto uninstalled
+  uninstall_failed:
+    SetErrorLevel 1
+    Abort "Some installed files are still in use. Close Sasha and try uninstalling again."
+  uninstalled:
 SectionEnd
