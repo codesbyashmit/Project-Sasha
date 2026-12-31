@@ -1,9 +1,11 @@
 import asyncio
 import ipaddress
+import os
 import socket
 from urllib.parse import urljoin, urlsplit
 from urllib.request import ProxyHandler, build_opener
 
+from .config import bundle_dir
 from .downloads import NoRedirects, source_name
 
 
@@ -42,8 +44,12 @@ async def links_from_page(url: str, *, demo_origin: str | None = None) -> tuple[
             raise ValueError("Select the local fixture origin.")
         origin = demo_origin
     markup = await asyncio.to_thread(read_page, url)
+    packaged = bundle_dir()
+    if packaged:
+        os.environ["PLAYWRIGHT_BROWSERS_PATH"] = str(packaged / "browser")
     async with async_playwright() as playwright:
-        browser = await playwright.chromium.launch(channel="msedge", headless=True, chromium_sandbox=True)
+        browser = await playwright.chromium.launch(channel=None if packaged else "msedge",
+                                                   headless=True, chromium_sandbox=True)
         try:
             context = await browser.new_context(java_script_enabled=False, service_workers="block",
                                                 accept_downloads=False)
