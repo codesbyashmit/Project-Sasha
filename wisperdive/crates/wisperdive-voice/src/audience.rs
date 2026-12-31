@@ -206,7 +206,7 @@ fn payload(clean: &str) -> Option<&str> {
     {
         rest = tail;
     }
-    ["skydive", "sky dive", "bua dive", "wisperdive", "dive"]
+    ["skydive", "sky dive", "wisper dive", "wisperdive", "dive"]
         .iter()
         .find_map(|name| {
             let tail = rest.strip_prefix(name)?;
