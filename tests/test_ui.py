@@ -38,4 +38,3 @@ def test_retention_is_opt_in_and_capture_indicators_start_off(tmp_path, monkeypa
         hud._closing = True
         hud.close()
         store.close()
-
