@@ -97,12 +97,16 @@ def reminder_time(phrase: str, now: float, zone: ZoneInfo) -> datetime:
         amount = int(relative[1])
         delta = timedelta(hours=amount) if relative[2].lower().startswith("hour") else timedelta(minutes=amount)
         return datetime.fromtimestamp(now + delta.total_seconds(), zone)
-    absolute = re.fullmatch(r"at (\d{1,2})(?::(\d{2}))?\s*(am|pm)", phrase, re.I)
+    absolute = re.fullmatch(r"at (\d{1,2})(?::(\d{2}))?\s*(am|pm)?", phrase, re.I)
     if absolute and 1 <= int(absolute[1]) <= 12 and int(absolute[2] or 0) < 60:
-        hour = int(absolute[1]) % 12 + (12 if absolute[3].lower() == "pm" else 0)
-        target = local.replace(hour=hour, minute=int(absolute[2] or 0), second=0, microsecond=0, fold=0)
-        if target.timestamp() <= now:
-            target += timedelta(days=1)
+        base_hour = int(absolute[1]) % 12
+        meridiem = (absolute[3] or "").lower()
+        hours = {"am": [base_hour], "pm": [base_hour + 12]}.get(meridiem, [base_hour, base_hour + 12])
+        upcoming = []
+        for hour in hours:
+            at_time = local.replace(hour=hour, minute=int(absolute[2] or 0), second=0, microsecond=0, fold=0)
+            upcoming.append(at_time if at_time.timestamp() > now else at_time + timedelta(days=1))
+        target = min(upcoming, key=datetime.timestamp)
         alternate = target.replace(fold=1)
         if alternate.utcoffset() != target.utcoffset():
             raise ValueError("That local time falls in a clock change. Use a relative reminder.")
