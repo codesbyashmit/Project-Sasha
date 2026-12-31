@@ -13,6 +13,10 @@ pub(crate) fn repeat_game_requested(goal: &str) -> bool {
     let lower = goal.trim().trim_end_matches(['.', '!', '?']).to_lowercase();
     let mut text = lower.split_whitespace().collect::<Vec<_>>().join(" ");
     for prefix in [
+        "hey wisperdive, ",
+        "hey wisperdive ",
+        "wisperdive, ",
+        "wisperdive ",
         "hey dive, ",
         "hey dive ",
         "dive, ",

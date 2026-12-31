@@ -26,6 +26,10 @@ pub fn blocks_requested(input: &SteerEvent) -> bool {
         .to_lowercase();
     let mut goal = text.trim();
     for prefix in [
+        "hey wisperdive, ",
+        "hey wisperdive ",
+        "wisperdive, ",
+        "wisperdive ",
         "hey dive, ",
         "hey dive ",
         "dive, ",
