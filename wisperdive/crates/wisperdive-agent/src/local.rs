@@ -1736,7 +1736,7 @@ pub(crate) fn absolute_workspace(text: &str) -> Option<Value> {
 #[cfg(target_os = "linux")]
 fn desktop_command(cmd: &str) -> Option<Value> {
     let mut cmd = cmd;
-    while let Some(tail) = ["skydive", "sky dive", "bua dive", "wisperdive", "dive", "please", "can you", "could you", "i want you to", "i need you to", "i'd like you to"]
+    while let Some(tail) = ["skydive", "sky dive", "wisper dive", "wisperdive", "dive", "please", "can you", "could you", "i want you to", "i need you to", "i'd like you to"]
         .iter().find_map(|p| cmd.strip_prefix(p).filter(|tail| tail.starts_with([' ', ',']))) {
         cmd = tail.trim_start_matches([' ', ',']);
     }

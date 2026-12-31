@@ -79,9 +79,9 @@ static PHRASES: LazyLock<Vec<(String, AppCommand)>> = LazyLock::new(|| {
     add(ShowNotch, &["buka"], &exact, "");
 
     add(OpenWindow, &["open", "show", "show me"],
-        &["bua dive", "wisperdive", "your window", "your settings", "the app window", "bua dive settings"], "");
+        &["wisper dive", "wisperdive", "your window", "your settings", "the app window", "wisper dive settings"], "");
     add(OpenWindow, &["buka", "tampilkan"],
-        &["bua dive", "wisperdive", "aplikasi bua dive", "jendela bua dive", "jendela aplikasi", "pengaturan bua dive"], "");
+        &["wisper dive", "wisperdive", "aplikasi wisper dive", "jendela wisper dive", "jendela aplikasi", "pengaturan wisper dive"], "");
 
     // Romanian, without diacritics. "notch-ul" arrives here as "notch ul".
     let notch_ro: Vec<String> = ["notch", "noch", "nutch"].iter()
@@ -93,7 +93,7 @@ static PHRASES: LazyLock<Vec<(String, AppCommand)>> = LazyLock::new(|| {
     add(HideNotch, &["ascunde", "inchide"], &notch_ro, "");
     add(ShowNotch, &["arata", "arata mi", "afiseaza"], &notch_ro, "");
     add(OpenWindow, &["deschide", "arata"],
-        &["bua dive", "wisperdive", "aplicatia bua dive", "fereastra bua dive", "setarile bua dive"], "");
+        &["wisper dive", "wisperdive", "aplicatia wisper dive", "fereastra wisper dive", "setarile wisper dive"], "");
     out
 });
 
@@ -101,7 +101,7 @@ const LEADING: &[&str] = &[
     "hey", "ok", "okay", "oh", "alright", "so", "now", "please", "just", "also", "and", "then",
     "can you", "could you", "would you", "will you", "you can", "you could", "go ahead and",
     "i want you to", "i need you to", "id like you to", "i would like you to", "i want the app to",
-    "ask the app to", "tell the app to", "have the app", "make the app", "wisperdive", "bua dive",
+    "ask the app to", "tell the app to", "have the app", "make the app", "wisperdive", "wisper dive",
     "oke", "eh", "tolong", "ayo", "coba", "dan", "lalu", "terus", "kemudian", "sekalian", "sekarang",
     "bisa", "bisakah", "kamu", "bisa kamu", "bisakah kamu", "kamu bisa", "saya mau kamu", "aku mau kamu",
     "minta aplikasinya", "suruh aplikasinya", "minta aplikasi", "suruh aplikasi",

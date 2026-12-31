@@ -797,7 +797,7 @@ pub fn score_browser_tab_match(tab_title: &str, queries: &[String]) -> usize {
 }
 
 pub fn is_self_process(process_name: &str) -> bool {
-    matches!(process_name.trim().to_ascii_lowercase().as_str(), "wisperdive.exe" | "wisperdive" | "bua dive")
+    matches!(process_name.trim().to_ascii_lowercase().as_str(), "wisperdive.exe" | "wisperdive" | "wisper dive")
 }
 
 /// Returns true for any window belonging to WisperDive itself (`wisperdive.exe`, companion window,
@@ -809,7 +809,7 @@ pub fn is_self_window(info: &WindowInfo) -> bool {
     let title_low = info.title.trim().to_ascii_lowercase();
     matches!(
         title_low.as_str(),
-        "bua dive"
+        "wisper dive"
             | "wisperdive"
             | "wisperdive cursor"
             | "wisperdive dynamic notch"

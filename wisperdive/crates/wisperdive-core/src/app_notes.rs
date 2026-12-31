@@ -218,7 +218,7 @@ mod tests {
 
     #[test]
     fn enforces_caps_and_atomic_roundtrip() {
-        let dir = std::env::temp_dir().join(format!("bua-app-notes-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("wisperdive-app-notes-{}", std::process::id()));
         let path = dir.join("app-notes.json");
         let store = AppNotesStore {
             enabled: true,
