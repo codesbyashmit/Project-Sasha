@@ -12,6 +12,9 @@ from sasha.store import Store
 class KeyVault:
     value: str | None = None
 
+    def read(self):
+        return self.value
+
     def write(self, value: str):
         self.value = value
 

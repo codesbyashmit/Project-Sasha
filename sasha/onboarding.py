@@ -1,6 +1,8 @@
 import asyncio
 import os
+import sqlite3
 from collections.abc import Callable
+from contextlib import suppress
 from pathlib import Path
 
 from PySide6.QtCore import Qt, QTimer
@@ -34,17 +36,35 @@ def save_setup(store: Store, credentials: Credentials, profile: Profile, note: s
     local = LocalState(store)
     if new_key and (len(new_key.encode("utf-8")) > 512 or any(c.isspace() for c in new_key)):
         raise ValueError("Paste a single API key without whitespace.")
-    with store.write():
-        if note:
-            local.remember("", NOTE_KEY, note)
-        else:
-            local.forget("", NOTE_KEY)
-        profile.save(store)
-        set_startup(profile.start_at_sign_in)
-        if new_key:
-            credentials.write(new_key)
-        elif clear_key:
-            credentials.delete()
+    previous = Profile.read(store)
+    previous_key = credentials.read() if new_key or clear_key else None
+    key_changed = startup_changed = False
+    try:
+        with store.write():
+            if note:
+                local.remember("", NOTE_KEY, note)
+            else:
+                local.forget("", NOTE_KEY)
+            profile.save(store)
+            if new_key:
+                credentials.write(new_key)
+                key_changed = True
+            elif clear_key:
+                credentials.delete()
+                key_changed = True
+            set_startup(profile.start_at_sign_in)
+            startup_changed = True
+    except Exception:
+        if startup_changed:
+            with suppress(OSError):
+                set_startup(previous.start_at_sign_in if previous else False)
+        if key_changed:
+            with suppress(OSError):
+                if previous_key is None:
+                    credentials.delete()
+                else:
+                    credentials.write(previous_key)
+        raise
 
 
 class Onboarding(QWizard):
@@ -240,7 +260,7 @@ class Onboarding(QWizard):
         except ValueError as exc:
             self.error.setText(exc.errors()[0]["msg"] if hasattr(exc, "errors") else str(exc))
             return
-        except (OSError, RuntimeError):
+        except (OSError, RuntimeError, sqlite3.Error):
             self.error.setText("Sasha could not save setup. Check workspace access and your Windows credentials.")
             return
         self.saved = profile
