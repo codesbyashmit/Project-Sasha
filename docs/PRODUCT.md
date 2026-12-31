@@ -144,7 +144,7 @@ Each job has isolated context, artifacts, events, checkpoints, and status.
 Model context is reconstructed from durable state rather than assumed to persist in a websocket.
 
 
-BUA DIVE ADAPTER
+WISPERDIVE ADAPTER
 Define an interface equivalent to:
 
 Python
