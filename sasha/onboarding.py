@@ -3,7 +3,7 @@ import os
 from collections.abc import Callable
 from pathlib import Path
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt, QTimer
 from PySide6.QtWidgets import (
     QCheckBox, QFileDialog, QFormLayout, QHBoxLayout, QLabel, QLineEdit,
     QPlainTextEdit, QPushButton, QVBoxLayout, QWizard, QWizardPage, QWidget,
@@ -244,11 +244,14 @@ class Onboarding(QWizard):
 
 
 async def run_onboarding(settings: Settings, store: Store, credentials: Credentials,
-                         profile: Profile | None = None, parent: QWidget | None = None) -> Profile | None:
+                         profile: Profile | None = None, parent: QWidget | None = None,
+                         *, preview_only: bool = False) -> Profile | None:
     wizard = Onboarding(settings, store, credentials, profile, parent)
     finished = asyncio.get_running_loop().create_future()
     wizard.finished.connect(lambda _: finished.set_result(None) if not finished.done() else None)
     wizard.open()
+    if preview_only:
+        QTimer.singleShot(750, wizard.reject)
     try:
         await finished
     finally:

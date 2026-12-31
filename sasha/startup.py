@@ -3,10 +3,19 @@ import sys
 
 RUN_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
 RUN_VALUE = "ProjectSasha"
+PACKAGE_MUTEX = r"Local\ProjectSasha.Package.Running"
 
 
 def available() -> bool:
     return sys.platform == "win32" and bool(getattr(sys, "frozen", False))
+
+
+def mark_installed_process():
+    if available():
+        import win32event
+
+        return win32event.CreateMutex(None, False, PACKAGE_MUTEX)
+    return None
 
 
 def set_enabled(enabled: bool) -> None:
