@@ -258,10 +258,12 @@ class Hud(QWidget):
         choices = [f"Display {name}" for name in names] + [
             f"Window {index + 1}. {target.title[:100]}" for index, target in enumerate(windows)
         ]
-        selected, okay = QInputDialog.getItem(
-            self, "Select a screen source", "Choose a display or window to preview.", choices, 0, False,
-        )
-        if okay:
+        source = QInputDialog(self)
+        source.setWindowTitle("Select a screen source")
+        source.setLabelText("Choose a display or window to preview.")
+        source.setComboBoxItems(choices)
+        if await self.wait_dialog(source):
+            selected = source.textValue()
             self.capture.setText("Capturing a local preview")
             await asyncio.sleep(0.15)
             try:
@@ -269,7 +271,7 @@ class Hud(QWidget):
                 jpeg = (monitor_frame(screens[index]) if index < len(screens)
                         else window_frame(self.app.primaryScreen(), windows[index - len(screens)]))
                 self.capture.setText("Screen preview · waiting for approval")
-                if self.confirm_frame(jpeg):
+                if await self.confirm_frame(jpeg):
                     self.capture.setText("Sending screen frame to Gemini")
                     await self.voice.share(jpeg)
                     self.feedback("Sent one screen frame to Gemini.")
@@ -278,7 +280,7 @@ class Hud(QWidget):
             finally:
                 self.release()
 
-    def confirm_frame(self, jpeg: bytes) -> bool:
+    async def confirm_frame(self, jpeg: bytes) -> bool:
         dialog = QDialog(self)
         dialog.setWindowTitle("Share this frame with Gemini?")
         layout = QVBoxLayout(dialog)
@@ -296,7 +298,17 @@ class Hud(QWidget):
         buttons.accepted.connect(dialog.accept)
         buttons.rejected.connect(dialog.reject)
         layout.addWidget(buttons)
-        return dialog.exec() == QDialog.DialogCode.Accepted
+        return await self.wait_dialog(dialog)
+
+    @staticmethod
+    async def wait_dialog(dialog: QDialog) -> bool:
+        finished = asyncio.get_running_loop().create_future()
+        dialog.finished.connect(lambda code: finished.set_result(code) if not finished.done() else None)
+        dialog.open()
+        try:
+            return await finished == QDialog.DialogCode.Accepted
+        finally:
+            dialog.close()
 
     def stop(self):
         self.work.stop()
