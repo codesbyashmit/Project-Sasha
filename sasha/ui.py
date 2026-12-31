@@ -113,7 +113,8 @@ class Hud(QWidget):
         self.memory_value.setPlaceholderText("Value")
         self.memory.itemClicked.connect(self.pick_memory)
         self._tab("Memory", self.project, self.memory, self._row(self.memory_key, self.memory_value),
-                  self._row(self._button("Save", self.remember), self._button("Forget", self.forget)))
+                  self._row(self._button("Save", self.remember), self._button("Forget", self.forget),
+                            self._button("Clear project memory", self.clear_project)))
         self.personality = QComboBox()
         self.personality.addItems(list(PRESETS))
         preset = self.store.db.execute("SELECT value FROM settings WHERE key='personality'").fetchone()
@@ -411,6 +412,20 @@ class Hud(QWidget):
     def forget(self):
         self.local.forget(self.project.text(), self.memory_key.text())
         self.refresh_memories()
+
+    def clear_project(self):
+        project = self.project.text().strip()
+        if not project:
+            QMessageBox.information(self, "Memory", "Enter a project scope first.")
+            return
+        box = QMessageBox(QMessageBox.Icon.Question, "Clear project memory",
+                          f"Remove saved memories for {project}?",
+                          QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No, self)
+        box.setTextFormat(Qt.TextFormat.PlainText)
+        box.setDefaultButton(QMessageBox.StandardButton.No)
+        if box.exec() == QMessageBox.StandardButton.Yes:
+            self.local.clear_project(project)
+            self.refresh_memories()
 
     async def refresh(self):
         if self._refreshing or self._closing:
