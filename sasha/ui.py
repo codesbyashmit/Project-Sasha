@@ -1,6 +1,8 @@
 import asyncio
+import time
 from contextlib import suppress
 from datetime import datetime
+from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from PySide6.QtCore import Qt, QTimer
@@ -12,27 +14,44 @@ from PySide6.QtWidgets import (
 )
 
 from .capture import monitor_frame, window_frame, windows_for_capture
-from .config import Settings
+from .config import Settings, bundle_dir
+from .credentials import Credentials
+from .dive import DiveDriver
 from .hotkeys import Hotkeys
 from .models import State
+from .onboarding import run_onboarding
 from .persona import PRESETS
+from .profile import Profile
 from .router import Router
 from .store import encode
 from .voice import Voice
+from .wake import WakeController
 
 
 def icon() -> QIcon:
+    bundled = bundle_dir()
+    asset = (bundled / "branding/sasha.png" if bundled
+             else Path(__file__).resolve().parents[1] / "wisperdive/assets/logo.png")
+    if asset.is_file():
+        return QIcon(str(asset))
     mark = QPixmap(32, 32)
     mark.fill(QColor("#9c182e"))
     return QIcon(mark)
 
 
 class Hud(QWidget):
-    def __init__(self, app: QApplication, settings: Settings, router: Router, *, demo: bool = False):
+    def __init__(self, app: QApplication, settings: Settings, router: Router, *, demo: bool = False,
+                 profile: Profile | None = None, credentials: Credentials | None = None):
         super().__init__()
         self.app, self.settings, self.router = app, settings, router
         self.work, self.local, self.store = router.work, router.local, router.store
         self.demo = demo
+        self.profile, self.credentials = profile, credentials
+        self.wake: WakeController | None = None
+        self._wake_after = 0.0
+        self._wake_voice = False
+        self._starting_voice = False
+        self._setting_up = False
         self._refreshing = False
         self._closing = False
         self._job_signature = None
@@ -56,8 +75,11 @@ class Hud(QWidget):
 
         self.connection = QLabel("Voice off" if settings.gemini_key else "Offline · Gemini key required for voice")
         self.capture = QLabel("Mic off · Screen off")
+        self.wake_status = QLabel("Wake word off")
+        self.wake_status.setTextFormat(Qt.TextFormat.PlainText)
         layout.addWidget(self.connection)
         layout.addWidget(self.capture)
+        layout.addWidget(self.wake_status)
         self.preview = QLabel()
         self.preview.setTextFormat(Qt.TextFormat.PlainText)
         self.preview.setWordWrap(True)
@@ -124,11 +146,16 @@ class Hud(QWidget):
         retention = self.store.db.execute("SELECT value FROM settings WHERE key='transcript_retention'").fetchone()
         self.save_transcripts.setChecked(retention is not None and retention[0] == "1")
         self.save_transcripts.toggled.connect(self.set_transcript_retention)
-        self._tab("Settings", QLabel(f"Model · {settings.live_model}\nVoice · {settings.voice}\n"
-                                   "Ctrl+Alt+F9 · Hold to talk\nCtrl+Alt+F12 · Stop everything\n"
-                                   "Voice and screen sharing require explicit activation."),
+        self.settings_summary = QLabel()
+        self.settings_summary.setTextFormat(Qt.TextFormat.PlainText)
+        self.settings_summary.setWordWrap(True)
+        self._tab("Settings", self.settings_summary,
                   QLabel("Personality (applies to the next voice session)"), self.personality,
                   self.save_transcripts, self._button("Clear conversation history", self.clear_conversation))
+        if credentials is not None:
+            self.tabs.widget(self.tabs.count() - 1).layout().addWidget(
+                self._button("Configure Sasha", lambda: asyncio.create_task(self.configure_sasha()))
+            )
 
         self.input = QLineEdit()
         self.input.setPlaceholderText("Try “open Calculator” or “remind me in 2 minutes to review”")
@@ -151,6 +178,8 @@ class Hud(QWidget):
         self.timer.setInterval(400)
         self.timer.timeout.connect(lambda: asyncio.create_task(self.refresh()))
         self.timer.start()
+        self.update_settings_summary()
+        self.configure_wake()
         self.refresh_memories()
         if demo:
             self.feedback("Demo active. Enter “collect the PDFs; while that runs, summarize the sample project notes "
@@ -220,7 +249,11 @@ class Hud(QWidget):
 
     def voice_changed(self, status):
         self.connection.setText(status)
+        if status == "Voice connected · mic gated" and self._wake_voice:
+            self._wake_voice = False
+            self.duplex.setChecked(True)
         if status == "Voice off":
+            self._wake_voice = False
             self.voice_button.setText("Start voice")
             self.capture.setText("Mic off · Screen off")
             if self.duplex.isChecked():
@@ -230,12 +263,79 @@ class Hud(QWidget):
         if self.voice.task and not self.voice.task.done():
             await self.voice.stop()
             return
+        await self.start_voice()
+
+    async def start_voice(self, *, after_wake: bool = False):
+        if self._starting_voice or self._setting_up or self._closing:
+            return
+        self._starting_voice = True
         try:
+            if self.wake is not None:
+                await self.wake.stop()
+                self.wake_status.setText("Wake word paused during voice")
+            if self._closing or (after_wake and self.work.stopped):
+                return
+            self._wake_voice = after_wake
             self.voice.start(self.personality.currentText())
             self.voice_button.setText("End voice")
             self.capture.setText("Mic gated · Screen off")
         except ValueError as exc:
             self.connection.setText(str(exc))
+            self._wake_voice = False
+        finally:
+            self._starting_voice = False
+
+    def configure_wake(self):
+        if self.profile is not None and self.profile.wake_enabled and not self.demo:
+            self.wake = WakeController(self.settings.wake_exe, self.profile.wake_phrase,
+                                       self.wake_status.setText, self.woke)
+            self.wake_status.setText("Wake word paused" if self.work.stopped else "Starting local wake detection")
+        else:
+            self.wake = None
+            self.wake_status.setText("Wake word off")
+
+    def woke(self):
+        if self.work.stopped or self._closing or self._setting_up:
+            return
+        self._wake_after = time.monotonic() + 3
+        self.wake_status.setText("Wake phrase detected")
+        self.showNormal()
+        self.raise_()
+        self.activateWindow()
+        if self.profile is not None and self.profile.wake_voice and self.settings.gemini_key:
+            asyncio.create_task(self.start_voice(after_wake=True))
+        else:
+            self.input.setFocus()
+
+    def update_settings_summary(self):
+        name = f"{self.profile.display_name}\n" if self.profile and self.profile.display_name else ""
+        self.settings_summary.setText(
+            f"{name}Workspace · {self.settings.workspace}\nModel · {self.settings.live_model}\n"
+            f"Voice · {self.settings.voice}\nCtrl+Alt+F9 · Hold to talk\nCtrl+Alt+F12 · Stop everything"
+        )
+
+    async def configure_sasha(self):
+        if self._setting_up or self._closing or self.credentials is None:
+            return
+        self._setting_up = True
+        try:
+            if self.wake is not None:
+                await self.wake.stop()
+                self.wake_status.setText("Wake word paused during setup")
+            await self.voice.stop()
+            profile = await run_onboarding(self.settings, self.store, self.credentials, self.profile, self)
+            if profile is not None:
+                self.profile = profile
+                self.settings = Settings.load(profile, self.credentials.read())
+                self.work.root = self.work.downloads.root = self.settings.workspace
+                self.work.desktop = DiveDriver(self.settings.dive_exe)
+                self.voice.settings = self.settings
+                self.connection.setText("Voice off" if self.settings.gemini_key else "Offline · configure Gemini for voice")
+                self.update_settings_summary()
+                self.refresh_memories()
+                self.configure_wake()
+        finally:
+            self._setting_up = False
 
     def talk(self):
         if self.voice.ready:
@@ -326,6 +426,9 @@ class Hud(QWidget):
         self.voice.interrupt()
         self.duplex.setChecked(False)
         asyncio.create_task(self.voice.stop())
+        if self.wake is not None:
+            asyncio.create_task(self.wake.stop())
+            self.wake_status.setText("Wake word paused · enable the queue to resume")
         self.feedback("Stopped automation and voice. Enable the queue to run new jobs.")
 
     def enable_queue(self):
@@ -432,6 +535,10 @@ class Hud(QWidget):
             return
         self._refreshing = True
         try:
+            voice_idle = self.voice.task is None or self.voice.task.done()
+            if (self.wake is not None and not self.work.stopped and voice_idle and not self._setting_up
+                    and not self._starting_voice and time.monotonic() >= self._wake_after):
+                self.wake.start()
             await self.work.tick()
             rows = self.work.store.jobs()
             signature = [(job.id, job.state, job.updated, job.revision) for job in rows]
@@ -484,6 +591,8 @@ class Hud(QWidget):
             return
         self._closing = True
         self.timer.stop()
+        if self.wake is not None:
+            await self.wake.stop()
         await self.voice.stop()
         await self.work.close()
         self.hotkeys.close()
