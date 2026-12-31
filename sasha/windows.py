@@ -1,5 +1,7 @@
 import asyncio
+import ctypes
 import sys
+from ctypes import wintypes
 
 
 def _has_visible_window(app: str) -> bool:
@@ -16,7 +18,13 @@ def _has_visible_window(app: str) -> bool:
         try:
             process = win32api.OpenProcess(0x1000, False, pid)
             try:
-                return win32process.GetModuleFileNameEx(process, 0).rsplit("\\", 1)[-1].casefold() in executable
+                path = ctypes.create_unicode_buffer(32768)
+                size = wintypes.DWORD(len(path))
+                query = ctypes.windll.kernel32.QueryFullProcessImageNameW
+                query.argtypes = (wintypes.HANDLE, wintypes.DWORD, wintypes.LPWSTR, ctypes.POINTER(wintypes.DWORD))
+                return bool(query(int(process), 0, path, ctypes.byref(size))) and (
+                    path.value.rsplit("\\", 1)[-1].casefold() in executable
+                )
             finally:
                 process.Close()
         except (OSError, win32api.error):
