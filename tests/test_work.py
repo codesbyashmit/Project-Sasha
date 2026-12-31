@@ -168,4 +168,3 @@ async def test_risky_simulation_requires_approval_and_failed_tool_stays_failed(t
         assert state.get(notes.id).result is None
     finally:
         await work.close()
-
