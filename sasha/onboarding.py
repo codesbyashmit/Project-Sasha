@@ -71,6 +71,11 @@ class Onboarding(QWizard):
             QPushButton:default, QPushButton:hover { background: #9c182e; }
             QPushButton:disabled { color: #8c7c85; background: #282027; }
             QCheckBox { spacing: 8px; }
+            QCheckBox::indicator { width: 16px; height: 16px; border: 1px solid #8d7785;
+                                   border-radius: 4px; background: #261e26; }
+            QCheckBox::indicator:checked { width: 12px; height: 12px; border: 3px solid #f2cbd5;
+                                           background: #ab2443; }
+            QCheckBox::indicator:disabled { border-color: #51444e; background: #251c24; }
         """)
         defaults = profile or Profile(workspace=settings.workspace, voice=settings.voice, live_model=settings.live_model)
         self._workspace_page(defaults)
