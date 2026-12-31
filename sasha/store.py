@@ -108,9 +108,9 @@ class Store:
         self.db.execute("UPDATE jobs SET lease_until=? WHERE id=? AND state=?",
                         (self.clock() + 15, job_id, State.RUNNING))
 
-    def recover_expired(self) -> list[Job]:
+    def recover_expired(self, active_workers: frozenset[str] = frozenset()) -> list[Job]:
         for job in self.jobs(State.RUNNING):
-            if job.lease_until is not None and job.lease_until <= self.clock():
+            if job.id not in active_workers and job.lease_until is not None and job.lease_until <= self.clock():
                 self.transition(job.id, State.RECOVERING, "Previous worker lease expired")
         return self.jobs(State.RECOVERING)
 
