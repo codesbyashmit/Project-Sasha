@@ -30,3 +30,20 @@ def test_phrase_corrections_persist_with_project_scope(tmp_path):
         assert {job.payload["path"] for job in store.jobs()} == {"notes.md", "revised.md"}
     finally:
         store.close()
+
+
+def test_spoken_compound_request_creates_three_durable_records(tmp_path):
+    store = Store(tmp_path / "state.sqlite3")
+    try:
+        work = Work(store, tmp_path, FakeDiveDriver(), Downloads(store, tmp_path), None)
+        local = LocalState(store)
+        router = Router(work, local, ["http://127.0.0.1/march.pdf"])
+        response = router.command(
+            "Sasha, collect the PDFs from these tabs, while that's running, summarize my project notes "
+            "and remind me at four to review them.", spoken=True,
+        )
+        assert {job.kind for job in store.jobs()} == {"collect", "notes"}
+        assert len(local.reminders()) == 1
+        assert "Reminder saved for" in response
+    finally:
+        store.close()
