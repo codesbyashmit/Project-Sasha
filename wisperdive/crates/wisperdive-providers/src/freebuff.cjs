@@ -5,7 +5,7 @@ const path = require('node:path')
 
 async function plan(Client, request, cwd) {
   const agent = {
-    id: 'bua-planner',
+    id: 'wisperdive-planner',
     displayName: 'WisperDive planner',
     model: request.model,
     systemPrompt: request.system,
