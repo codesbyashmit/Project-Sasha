@@ -3,6 +3,7 @@ import logging
 from collections.abc import Awaitable, Callable
 from pathlib import Path
 
+from .browser import links_from_page
 from .dive import DesktopDriver
 from .downloads import Downloads, ReviewRequired
 from .models import Job, State
@@ -11,6 +12,7 @@ from .resources import PathResources
 from .store import Store
 
 logger = logging.getLogger(__name__)
+COLLECTIONS = {"collect", "collect_page"}
 
 
 def summarize(path: Path) -> str:
@@ -54,7 +56,7 @@ class Work:
 
     async def recover(self, job: Job) -> None:
         try:
-            if job.kind == "collect":
+            if job.kind in COLLECTIONS:
                 self.downloads.reconcile(job.id)
             elif self.store.effects(job.id):
                 raise ReviewRequired("A desktop or external action may already have happened. Review before continuing.")
@@ -104,6 +106,13 @@ class Work:
         if job.kind == "collect":
             async with self.paths.hold(scoped_path(self.root, job.payload["folder"])):
                 return await self.downloads.run(self.store.get(job.id))
+        if job.kind == "collect_page":
+            self.store.progress(job.id, "Discovering same-origin PDF links")
+            origin, urls = await links_from_page(job.payload["url"], demo_origin=self.downloads.origin)
+            if not urls:
+                return "No matching PDF links found on the selected page."
+            async with self.paths.hold(scoped_path(self.root, job.payload["folder"])):
+                return await Downloads(self.store, self.root, origin).run(self.store.get(job.id), urls)
         if job.kind == "simulated_message":
             return "Approved simulation recorded. No message was sent."
         if job.kind == "open_app":
@@ -122,9 +131,9 @@ class Work:
 
     def change(self, job_id: str, state: State) -> None:
         job = self.store.get(job_id)
-        if state == State.QUEUED and job.kind != "collect" and self.store.effects(job_id):
+        if state == State.QUEUED and job.kind not in COLLECTIONS and self.store.effects(job_id):
             raise ValueError("Review the previous desktop effect and start a new job if needed.")
-        if state == State.QUEUED and job.kind == "collect":
+        if state == State.QUEUED and job.kind in COLLECTIONS:
             self.downloads.reconcile(job_id)
         self.store.transition(job_id, state, f"User requested {state}")
         if job_id in self.running and state in {State.PAUSED, State.CANCELLED}:
