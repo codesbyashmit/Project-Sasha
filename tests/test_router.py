@@ -1,6 +1,7 @@
 from sasha.dive import FakeDiveDriver
 from sasha.downloads import Downloads
 from sasha.local import LocalState
+from sasha.models import State
 from sasha.router import Router
 from sasha.store import Store
 from sasha.work import Work
@@ -45,5 +46,24 @@ def test_spoken_compound_request_creates_three_durable_records(tmp_path):
         assert {job.kind for job in store.jobs()} == {"collect", "notes"}
         assert len(local.reminders()) == 1
         assert "Reminder saved for" in response
+    finally:
+        store.close()
+
+
+def test_job_controls_use_only_the_named_job(tmp_path):
+    store = Store(tmp_path / "state.sqlite3")
+    try:
+        work = Work(store, tmp_path, FakeDiveDriver(), Downloads(store, tmp_path), None)
+        router = Router(work, LocalState(store), ["http://127.0.0.1/march.pdf"])
+        router.command("collect the PDFs and remind me in 2 minutes to review")
+        router.command("summarize notes.md")
+        router.command("Sasha, pause the PDF job.", spoken=True)
+        jobs = {job.kind: job for job in store.jobs()}
+        assert jobs["collect"].state == State.PAUSED
+        assert jobs["notes"].state == State.QUEUED
+        router.command("Sasha, resume the PDF job.", spoken=True)
+        assert store.get(jobs["collect"].id).state == State.QUEUED
+        router.command("Sasha, cancel the notes job.", spoken=True)
+        assert store.get(jobs["notes"].id).state == State.CANCELLED
     finally:
         store.close()
