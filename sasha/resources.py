@@ -23,4 +23,3 @@ class PathResources:
             async with self.condition:
                 self.active.remove(path)
                 self.condition.notify_all()
-
