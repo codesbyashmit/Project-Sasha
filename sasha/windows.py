@@ -50,4 +50,3 @@ async def verify_window(app: str) -> bool:
             return True
         await asyncio.sleep(0.2)
     return False
-
