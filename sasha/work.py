@@ -47,7 +47,9 @@ class Work:
             if len(self.running) >= self.workers:
                 break
             if job.id not in self.running:
-                self.running[job.id] = asyncio.create_task(self._run(job.id))
+                task = asyncio.create_task(self._run(job.id))
+                self.running[job.id] = task
+                task.add_done_callback(lambda _, job_id=job.id: self.running.pop(job_id, None))
 
     async def recover(self, job: Job) -> None:
         try:
@@ -91,7 +93,6 @@ class Work:
             if heartbeat is not None:
                 heartbeat.cancel()
                 await asyncio.gather(heartbeat, return_exceptions=True)
-            self.running.pop(job_id, None)
 
     async def _execute(self, job: Job) -> str:
         if job.kind == "notes":
@@ -105,6 +106,8 @@ class Work:
         if job.kind == "open_app":
             async with self.global_input:
                 app = job.payload["app"]
+                if "desktop_act" not in await self.desktop.capabilities():
+                    raise ValueError("This WisperDive build cannot perform desktop actions.")
                 self.store.progress(job.id, f"Opening {app} through WisperDive")
                 self.store.prepare_effect(job.id, "open_app", app, self.store.fingerprint(job))
                 await self.desktop.open_app(app)
