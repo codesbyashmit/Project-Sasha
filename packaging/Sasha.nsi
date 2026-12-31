@@ -76,8 +76,27 @@ Function VerifyInstallDirectory
     Abort "Choose an empty folder or the existing Sasha installation directory."
 FunctionEnd
 
+Function RenameDirectoryWithRetry
+  Pop $1
+  Pop $0
+  StrCpy $3 30
+  retry:
+    ClearErrors
+    Rename "$0" "$1"
+    IfErrors retry_later done
+  retry_later:
+    IntOp $3 $3 - 1
+    StrCmp $3 0 failed
+    Sleep 300
+    Goto retry
+  failed:
+    SetErrors
+  done:
+FunctionEnd
+
 Section "Sasha" Install
   Call VerifyInstallDirectory
+  StrCpy $R9 "creating the installation folder"
   IfFileExists "$INSTDIR\.sasha-install" marked
     CreateDirectory "$INSTDIR"
     ClearErrors
@@ -89,29 +108,41 @@ Section "Sasha" Install
   marked:
     IfFileExists "$INSTDIR\app\Sasha.exe" clean_previous
     IfFileExists "$INSTDIR\app.previous\Sasha.exe" 0 stage
+    StrCpy $R9 "recovering the previous application folder"
     ClearErrors
-    Rename "$INSTDIR\app.previous" "$INSTDIR\app"
+    Push "$INSTDIR\app.previous"
+    Push "$INSTDIR\app"
+    Call RenameDirectoryWithRetry
     IfErrors failed
     Goto stage
   clean_previous:
     RMDir /r "$INSTDIR\app.previous"
   stage:
+    StrCpy $R9 "extracting the application files"
     RMDir /r "$INSTDIR\app.next"
     ClearErrors
     SetOutPath "$INSTDIR\app.next"
     File /r "${BUNDLE}\*"
     IfErrors failed
     IfFileExists "$INSTDIR\app.next\Sasha.exe" 0 failed
-    SetOutPath "$INSTDIR"
+    SetOutPath "$TEMP"
     IfFileExists "$INSTDIR\app\Sasha.exe" 0 publish
+      StrCpy $R9 "staging the previous application folder"
       ClearErrors
-      Rename "$INSTDIR\app" "$INSTDIR\app.previous"
+      Push "$INSTDIR\app"
+      Push "$INSTDIR\app.previous"
+      Call RenameDirectoryWithRetry
       IfErrors failed
   publish:
+    StrCpy $R9 "activating the new application folder"
     ClearErrors
-    Rename "$INSTDIR\app.next" "$INSTDIR\app"
+    Push "$INSTDIR\app.next"
+    Push "$INSTDIR\app"
+    Call RenameDirectoryWithRetry
     IfErrors rollback
+    SetOutPath "$INSTDIR"
     RMDir /r "$INSTDIR\app.previous"
+    Delete "$INSTDIR\.sasha-install-error"
     WriteUninstaller "$INSTDIR\Uninstall.exe"
     CreateShortCut "$SMPROGRAMS\Sasha.lnk" "$INSTDIR\app\Sasha.exe"
     WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\ProjectSasha" "DisplayName" "Sasha"
@@ -123,10 +154,18 @@ Section "Sasha" Install
     WriteRegDWORD HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\ProjectSasha" "NoRepair" 1
     Goto installed
   rollback:
-    Rename "$INSTDIR\app.previous" "$INSTDIR\app"
+    IfFileExists "$INSTDIR\app.previous\Sasha.exe" 0 failed
+    Push "$INSTDIR\app.previous"
+    Push "$INSTDIR\app"
+    Call RenameDirectoryWithRetry
   failed:
+    ClearErrors
+    FileOpen $0 "$INSTDIR\.sasha-install-error" w
+    IfErrors +3
+    FileWrite $0 "$R9"
+    FileClose $0
     SetErrorLevel 1
-    Abort "Setup could not finish writing Sasha. Check free disk space and retry."
+    Abort "Setup failed while $R9. Close applications using the install folder and try again."
   installed:
 SectionEnd
 
@@ -171,6 +210,7 @@ Section "Uninstall"
     DeleteRegKey HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\ProjectSasha"
     DeleteRegKey HKCU "Software\ProjectSasha"
     Delete "$INSTDIR\.sasha-install"
+    Delete "$INSTDIR\.sasha-install-error"
     Delete "$INSTDIR\Uninstall.exe"
     RMDir "$INSTDIR"
     Goto uninstalled
