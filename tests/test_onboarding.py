@@ -4,7 +4,7 @@ import pytest
 
 from sasha.config import Settings
 from sasha.local import LocalState
-from sasha.onboarding import NOTE_KEY, save_setup
+from sasha.onboarding import NOTE_KEY, Onboarding, save_setup
 from sasha.profile import Profile
 from sasha.store import Store
 
@@ -76,3 +76,55 @@ def test_frozen_engine_is_found_outside_the_workspace(tmp_path, monkeypatch):
     settings = Settings.load(Profile(workspace=Path(tmp_path) / "other"))
     assert settings.dive_exe == root / "engine/wisperdive.exe"
     assert settings.wake_exe == root / "engine/SashaWake.exe"
+
+
+def test_failed_sign_in_update_restores_saved_key(tmp_path):
+    store = Store(tmp_path / "state.sqlite3")
+    profile = Profile(workspace=tmp_path, display_name="Original")
+    vault = KeyVault()
+    vault.write("old-key")
+    profile.save(store)
+    try:
+        def rejected(_):
+            raise OSError("Registry access failed")
+
+        with pytest.raises(OSError, match="Registry"):
+            save_setup(store, vault, profile.model_copy(update={"display_name": "Updated"}),
+                       "A new note", "new-key", False, set_startup=rejected)
+        assert Profile.read(store) == profile
+        assert vault.value == "old-key"
+        assert LocalState(store).preference("", NOTE_KEY) is None
+    finally:
+        store.close()
+
+
+def test_wizard_saves_its_fields_and_returns_the_profile(tmp_path, monkeypatch):
+    monkeypatch.setenv("QT_QPA_PLATFORM", "offscreen")
+    monkeypatch.delenv("SASHA_WORKSPACE", raising=False)
+    from PySide6.QtWidgets import QApplication
+
+    app = QApplication.instance() or QApplication([])
+    store = Store(tmp_path / "state.sqlite3")
+    workspace = tmp_path / "workspace"
+    wake = tmp_path / "SashaWake.exe"
+    wake.touch()
+    settings = Settings(workspace=workspace, data_dir=tmp_path, dive_exe=tmp_path / "wisperdive.exe", wake_exe=wake)
+    wizard = Onboarding(settings, store, KeyVault())
+    try:
+        wizard.show()
+        app.processEvents()
+        wizard.name.setText("Morgan")
+        wizard.note.setPlainText("Start with the weekly planning notes.")
+        wizard.next()
+        wizard.next()
+        wizard.wake_enabled.setChecked(True)
+        wizard.wake_phrase.setText("Hello Sasha")
+        wizard.next()
+        wizard.accept()
+        assert wizard.saved == Profile.read(store)
+        assert wizard.saved.display_name == "Morgan"
+        assert wizard.saved.wake_phrase == "Hello Sasha"
+        assert LocalState(store).preference("", NOTE_KEY) == "Start with the weekly planning notes."
+    finally:
+        wizard.close()
+        store.close()
