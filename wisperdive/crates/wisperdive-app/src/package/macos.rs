@@ -64,7 +64,7 @@ pub fn report_error(error: &anyhow::Error) {
 
 #[test]
 fn update_swaps_the_bundle_and_keeps_it_when_the_archive_is_bad() -> Result<()> {
-    let root = std::env::temp_dir().join(format!("bua-bundle-{}", std::process::id()));
+    let root = std::env::temp_dir().join(format!("wisperdive-bundle-{}", std::process::id()));
     let (installed, built) = (root.join("Applications").join(BUNDLE), root.join("build").join(BUNDLE));
     for (bundle, data) in [(&installed, "old"), (&built, "new")] {
         fs::create_dir_all(bundle)?;
