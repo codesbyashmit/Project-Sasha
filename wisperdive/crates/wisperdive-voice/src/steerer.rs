@@ -749,7 +749,8 @@ pub fn classify_dormant_wake(transcript: &str, wake_word: &str) -> DormantWakeDe
         return DormantWakeDecision::None;
     };
     let cand_word = candidate.trim_matches([',', '.', '!', '?', ':', ';', '"', '\'']);
-    if cand_word != wake {
+    let brand_alias = wake == "dive" && cand_word == "wisperdive";
+    if cand_word != wake && !brand_alias {
         // Wake word mentioned mid-sentence (e.g. "open the Dive repo", "this is Dive") -> side talk!
         return DormantWakeDecision::None;
     }
