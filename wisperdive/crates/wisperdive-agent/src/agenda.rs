@@ -198,7 +198,7 @@ pub(crate) fn retires_game(old: &str, request: &str) -> bool {
         return false;
     }
     let mut cmd = next.as_str();
-    for prefix in ["yes ", "okay ", "hey ", "skydive ", "dive ", "please ", "can you ", "could you "] {
+    for prefix in ["yes ", "okay ", "hey ", "wisperdive ", "skydive ", "dive ", "please ", "can you ", "could you "] {
         cmd = cmd.strip_prefix(prefix).unwrap_or(cmd);
     }
     if !["stop playing", "stop clicking", "stop the game", "close ", "quit ", "exit ", "luk ", "stop med at spille"].iter()
