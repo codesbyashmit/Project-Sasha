@@ -25,7 +25,7 @@ The built-in demo runs with sample files and a simulated desktop driver. You can
 
 The **Jobs** tab shows the PDF collection and notes summary. **Reminders** shows the scheduled review. Completed PDFs appear in `.sasha-demo\collected`. Ask `where were we` after reopening the demo to see the persisted state.
 
-To try PDF discovery with Microsoft Edge installed, enter `collect PDFs from http://127.0.0.1:18746/index.html` in demo mode. The demo uses local port `18746` and stores its database separately from normal app data.
+To try PDF discovery, enter `collect PDFs from http://127.0.0.1:18746/index.html` in demo mode. Source runs need Microsoft Edge for this workflow. The demo uses local port `18746` and stores its database separately from normal app data.
 
 ## Use Sasha in your workspace
 
@@ -38,7 +38,7 @@ uv run --locked python -m sasha
 | Try this | What happens |
 | --- | --- |
 | `summarize notes.md` | Extracts a short summary from a Markdown or text file in the workspace. |
-| `collect PDFs from <public HTTPS page>` | Finds direct PDF links on the selected page and saves verified downloads to `collected`. This uses an isolated Microsoft Edge context and follows links on the same origin. |
+| `collect PDFs from <public HTTPS page>` | Uses an isolated browser context to find same-origin PDF links and saves verified downloads to `collected`. |
 | `remind me in 2 minutes to review the report` | Saves a one-time reminder. Due reminders are processed while Sasha runs or when it next opens. |
 | `status` | Shows job progress and pending reminders. Use **Jobs** for individual checkpoints and pause, resume, or cancel controls. |
 | `teach phrase my report => summarize notes.md` | Saves `my report` as a shortcut. The project selected in **Memory** scopes the shortcut. |
