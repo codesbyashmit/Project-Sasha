@@ -1,19 +1,19 @@
 [workspace]
 resolver = "3"
 members = [
-    "crates/buadive-core",
-    "crates/buadive-uia",
-    "crates/buadive-cursor",
-    "crates/buadive-providers",
-    "crates/buadive-voice",
-    "crates/buadive-agent",
-    "crates/buadive-app",
+    "crates/wisperdive-core",
+    "crates/wisperdive-uia",
+    "crates/wisperdive-cursor",
+    "crates/wisperdive-providers",
+    "crates/wisperdive-voice",
+    "crates/wisperdive-agent",
+    "crates/wisperdive-app",
 ]
 
 [workspace.package]
 version = "5.0.0"
 edition = "2024"
-authors = ["Ali Sharjeel"]
+authors = ["Example Maintainer"]
 license = "MIT"
 
 [workspace.dependencies]
@@ -73,12 +73,12 @@ objc2-screen-capture-kit = "0.3"
 block2 = "0.6"
 dispatch2 = "0.3"
 
-buadive-core = { path = "crates/buadive-core" }
-buadive-uia = { path = "crates/buadive-uia" }
-buadive-cursor = { path = "crates/buadive-cursor" }
-buadive-providers = { path = "crates/buadive-providers" }
-buadive-voice = { path = "crates/buadive-voice" }
-buadive-agent = { path = "crates/buadive-agent" }
+wisperdive-core = { path = "crates/wisperdive-core" }
+wisperdive-uia = { path = "crates/wisperdive-uia" }
+wisperdive-cursor = { path = "crates/wisperdive-cursor" }
+wisperdive-providers = { path = "crates/wisperdive-providers" }
+wisperdive-voice = { path = "crates/wisperdive-voice" }
+wisperdive-agent = { path = "crates/wisperdive-agent" }
 
 [profile.release]
 opt-level = 3
