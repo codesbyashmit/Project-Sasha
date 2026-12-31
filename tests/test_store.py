@@ -107,4 +107,3 @@ def test_redaction_keeps_correlation_id():
     result = JsonFormatter().format(record)
     assert "fake.secret" not in result
     assert "[redacted]" in result and "job-123" in result
-
