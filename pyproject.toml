@@ -17,6 +17,9 @@ dependencies = [
 ]
 
 [dependency-groups]
+build = [
+    "pyinstaller>=6.12,<7",
+]
 dev = ["pytest>=8,<10", "pytest-asyncio>=1,<2"]
 
 [tool.pytest.ini_options]
