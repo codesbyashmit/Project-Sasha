@@ -21,7 +21,15 @@ NOTE_KEY = "setup note"
 
 
 def save_setup(store: Store, credentials: Credentials, profile: Profile, note: str,
-               new_key: str, clear_key: bool, set_startup: Callable[[bool], None] = startup.set_enabled) -> None:
+               new_key: str, clear_key: bool, set_startup: Callable[[bool], None] = startup.set_enabled,
+               previous_workspace: Path | None = None) -> None:
+    if previous_workspace is not None and profile.workspace != previous_workspace:
+        pending = store.db.execute(
+            "SELECT 1 FROM jobs WHERE kind IN ('collect','collect_page','notes') "
+            "AND state NOT IN ('succeeded','cancelled') LIMIT 1"
+        ).fetchone()
+        if pending:
+            raise ValueError("Finish or cancel existing file jobs before changing the workspace.")
     profile.workspace.mkdir(parents=True, exist_ok=True)
     local = LocalState(store)
     if new_key and (len(new_key.encode("utf-8")) > 512 or any(c.isspace() for c in new_key)):
@@ -223,7 +231,7 @@ class Onboarding(QWizard):
                 start_at_sign_in=self.login.isChecked(),
             )
             save_setup(self.store, self.credentials, profile, self.note.toPlainText().strip(),
-                       self.key.text().strip(), self.clear_key.isChecked())
+                       self.key.text().strip(), self.clear_key.isChecked(), previous_workspace=self.settings.workspace)
         except ValueError as exc:
             self.error.setText(exc.errors()[0]["msg"] if hasattr(exc, "errors") else str(exc))
             return
