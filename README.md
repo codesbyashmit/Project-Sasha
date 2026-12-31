@@ -2,6 +2,12 @@
 
 Sasha is a Windows desktop assistant for collecting PDFs, summarizing project notes, and setting reminders. Its tray app keeps job progress in SQLite so you can close Sasha, reopen it, and see which files were verified and what still needs attention. Type commands in the app or connect Gemini Live for voice.
 
+## Install on Windows
+
+Run `Sasha-Setup.exe` from a packaged build, then open **Sasha** from the Start menu. The setup wizard lets you choose a workspace, save a note, connect Gemini, and opt in to local wake detection and sign-in startup. Use **Settings → Configure Sasha** to change those choices later.
+
+The installer includes the Python runtime, WisperDive, and a browser engine. For the installer build command and wake-word instructions, see the [Windows installer guide](docs/INSTALLER.md).
+
 ## Try the demo
 
 Install Python 3.11–3.14 and [uv](https://docs.astral.sh/uv/getting-started/installation/), then run these commands in PowerShell.
