@@ -64,12 +64,11 @@ class Router:
                 raise ValueError("A phrase can open Calculator or Notepad, or summarize one notes file.")
             self.local.remember(self.project, "phrase: " + routine[1], routine[2])
             return f"Saved phrase “{routine[1]}”."
-        if lower in {"status", "where were we", "how are my jobs going"} or lower.startswith(("how's the pdf", "how’s the pdf")):
+        if lower in {"status", "where were we", "how are my jobs going", "pick up where we left off"} or lower.startswith(("how's the pdf", "how’s the pdf")):
             return self.status()
-        if lower.startswith("pause ") and "pdf" in lower:
-            job = self._active_collection()
-            self.work.change(job.id, State.PAUSED)
-            return f"Paused {job.title}."
+        change = re.fullmatch(r"(pause|resume|cancel) (?:the |this )?(pdf job|notes job|job)\.?", lower)
+        if change:
+            return self._change_job(change[1], change[2])
         if "march" in lower and re.search(r"\bonly\b", lower):
             job = self._active_collection()
             self.store.steer(job.id, {**job.payload, "month": "march"})
@@ -125,3 +124,18 @@ class Router:
         if len(matches) != 1:
             raise ValueError("Exactly one active PDF job is needed for that instruction.")
         return matches[0]
+
+    def _change_job(self, action: str, selection: str) -> str:
+        state, candidates = {
+            "pause": (State.PAUSED, [State.QUEUED, State.RUNNING]),
+            "resume": (State.QUEUED, [State.PAUSED, State.BLOCKED]),
+            "cancel": (State.CANCELLED, list(ACTIVE)),
+        }[action]
+        kinds = {"pdf job": COLLECTIONS, "notes job": {"notes"}}.get(selection)
+        matches = [job for prior in candidates for job in self.store.jobs(prior)
+                   if kinds is None or job.kind in kinds]
+        if len(matches) != 1:
+            raise ValueError(f"Choose one job to {action} in the Jobs panel.")
+        job = matches[0]
+        self.work.change(job.id, state)
+        return f"{job.title} is {state}."
