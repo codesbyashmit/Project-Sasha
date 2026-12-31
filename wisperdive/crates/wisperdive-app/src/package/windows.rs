@@ -118,7 +118,7 @@ pub fn report_error(error: &anyhow::Error) {
 
 #[test]
 fn install_and_replace_in_isolated_profile() -> Result<()> {
-    let folder = std::env::temp_dir().join(format!("bua-package-{}", std::process::id()));
+    let folder = std::env::temp_dir().join(format!("wisperdive-package-{}", std::process::id()));
     fs::create_dir(&folder)?;
     let source = folder.join(ASSET);
     let target = folder.join("app").join("wisperdive.exe");
