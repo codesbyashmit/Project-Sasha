@@ -318,7 +318,7 @@ class Hud(QWidget):
         self.feedback("Stopped automation and voice. Enable the queue to run new jobs.")
 
     def enable_queue(self):
-        self.work.stopped = False
+        self.work.enable()
         self.feedback("Job queue enabled.")
 
     def save_personality(self, preset):
