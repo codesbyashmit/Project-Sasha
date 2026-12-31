@@ -14,7 +14,7 @@ mod tests {
 
     #[test]
     fn relaunch_asks_the_running_copy_to_open_exactly_once() {
-        let config = std::env::temp_dir().join(format!("bua-instance-{}", std::process::id()));
+        let config = std::env::temp_dir().join(format!("wisperdive-instance-{}", std::process::id()));
         let running = claim(&config).expect("the first launch runs");
         assert!(!running.open_requested());
 
@@ -33,7 +33,7 @@ mod tests {
 
     #[test]
     fn other_profiles_and_update_restarts_are_not_blocked() {
-        let config = std::env::temp_dir().join(format!("bua-restart-{}", std::process::id()));
+        let config = std::env::temp_dir().join(format!("wisperdive-restart-{}", std::process::id()));
         let running = claim(&config).unwrap();
         let other = claim(&config.with_extension("other")).expect("separate profiles are independent");
         assert!(!running.open_requested());
