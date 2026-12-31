@@ -51,4 +51,3 @@ async def test_worker_process_exit_after_publishing_reconciles_on_restart(tmp_pa
         finally:
             await work.close()
             store.close()
-
