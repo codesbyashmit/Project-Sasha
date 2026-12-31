@@ -44,4 +44,3 @@ async def test_reconnect_preserves_job_identity(tmp_path):
     assert handshake(settings, "warm")["store"] is False
     assert [stored.id for stored in store.jobs()] == [job.id]
     store.close()
-
