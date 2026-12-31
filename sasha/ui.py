@@ -460,8 +460,12 @@ class Hud(QWidget):
                     time = datetime.fromtimestamp(row["due"], ZoneInfo(row["timezone"]))
                     state = "Due" if row["fired"] is not None else "Scheduled"
                     reminder_text.append(f"{state} · {time:%b %d %I:%M %p %Z} · {row['text']}")
-            self.reminders.setPlainText("\n".join(reminder_text))
-            self.activity.setPlainText("\n".join(f"{r['event']} · {r['detail']}" for r in self.store.timeline()))
+            reminders = "\n".join(reminder_text)
+            if self.reminders.toPlainText() != reminders:
+                self.reminders.setPlainText(reminders)
+            timeline = "\n".join(f"{r['event']} · {r['detail']}" for r in self.store.timeline())
+            if self.activity.toPlainText() != timeline:
+                self.activity.setPlainText(timeline)
         finally:
             self._refreshing = False
 
