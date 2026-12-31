@@ -39,7 +39,7 @@ class Portal:
         self.remote = dbus.Interface(desktop, "org.freedesktop.portal.RemoteDesktop")
         cast = dbus.Interface(desktop, "org.freedesktop.portal.ScreenCast")
         self.session = dbus.ObjectPath(
-            self.request(self.remote.CreateSession, session_handle_token="bua" + uuid.uuid4().hex)[
+            self.request(self.remote.CreateSession, session_handle_token="wd" + uuid.uuid4().hex)[
                 "session_handle"
             ]
         )
@@ -74,7 +74,7 @@ class Portal:
         dbus.Interface(obj, "org.freedesktop.portal.Session").Close()
 
     def request(self, method, *args, **options):
-        token = "bua" + uuid.uuid4().hex
+        token = "wd" + uuid.uuid4().hex
         sender = self.bus.get_unique_name()[1:].replace(".", "_")
         path = f"/org/freedesktop/portal/desktop/request/{sender}/{token}"
         loop = GLib.MainLoop()

@@ -143,7 +143,7 @@ mod tests {
 
     #[test]
     fn upserts_wisperdive_mcp_preserving_existing_servers_and_stripping_utf8_bom() {
-        let dir = std::env::temp_dir().join(format!("bua-connect-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("wisperdive-connect-{}", std::process::id()));
         let cfg = McpClient::Cursor.config_path_in(&dir);
         std::fs::create_dir_all(cfg.parent().unwrap()).unwrap();
         // Seed with UTF-8 BOM and an existing MCP server

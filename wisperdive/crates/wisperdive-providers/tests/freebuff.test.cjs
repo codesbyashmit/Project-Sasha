@@ -7,7 +7,7 @@ const fs = require('node:fs')
 const plan = require('../src/freebuff.cjs')
 
 test('Codebuff SDK sends the planner prompt and screenshot, and returns assistant text', async t => {
-  const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'bua-test-'))
+  const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'wisperdive-test-'))
   t.after(() => fs.rmSync(cwd, { recursive: true, force: true }))
   let sent
   t.mock.method(global, 'fetch', async (url, options) => {
