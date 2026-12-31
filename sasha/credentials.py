@@ -27,7 +27,8 @@ class Credentials:
             if exc.winerror != 1168:
                 logger.warning("Windows Credential Manager read failed (%d)", exc.winerror)
             return None
-        return item["CredentialBlob"].decode("utf-8", errors="replace")
+        blob = item["CredentialBlob"]
+        return blob.decode("utf-16-le") if isinstance(blob, bytes) else blob
 
     def write(self, secret: str) -> None:
         import pywintypes
@@ -39,7 +40,7 @@ class Credentials:
                 "TargetName": self.target,
                 "UserName": "Gemini",
                 "Persist": win32cred.CRED_PERSIST_LOCAL_MACHINE,
-                "CredentialBlob": secret.encode("utf-8"),
+                "CredentialBlob": secret,
             }, 0)
         except pywintypes.error:
             raise OSError("Windows Credential Manager could not save the key.") from None
