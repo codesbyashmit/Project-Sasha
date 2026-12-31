@@ -24,4 +24,3 @@ def configure(data_dir: Path) -> None:
     sasha.addHandler(handler)
     sasha.setLevel(logging.INFO)
     sasha.propagate = False
-

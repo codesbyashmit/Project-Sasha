@@ -30,4 +30,3 @@ def test_phrase_corrections_persist_with_project_scope(tmp_path):
         assert {job.payload["path"] for job in store.jobs()} == {"notes.md", "revised.md"}
     finally:
         store.close()
-

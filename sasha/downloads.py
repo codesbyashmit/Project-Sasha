@@ -123,4 +123,3 @@ class Downloads:
         if discovered_urls is None:
             return CollectArgs.model_validate(job.payload)
         return CollectArgs(urls=discovered_urls, folder=job.payload["folder"], month=job.payload.get("month"))
-

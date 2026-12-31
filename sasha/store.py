@@ -174,4 +174,3 @@ class Store:
 
     def timeline(self) -> list[sqlite3.Row]:
         return self.db.execute("SELECT * FROM job_events ORDER BY seq DESC LIMIT 200").fetchall()
-

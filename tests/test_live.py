@@ -59,4 +59,3 @@ async def test_live_native_driver_opens_calculator():
     assert "desktop_act" in await driver.capabilities()
     await driver.open_app("Calculator")
     assert await verify_window("Calculator")
-

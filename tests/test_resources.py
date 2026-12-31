@@ -20,4 +20,3 @@ async def test_path_lock_allows_independent_path_while_parent_is_held(tmp_path):
     async with asyncio.timeout(1):
         await waiting
     assert nested.is_set()
-

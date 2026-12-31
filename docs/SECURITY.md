@@ -7,4 +7,3 @@
 - The simulated message requires native approval for its exact normalized content and revision. Its effect is local only.
 - SQLite stores job data, reminders, and user-saved memories. Local filesystem permissions control access.
 - The app communicates with WisperDive over private stdio. Its native engine retains the MIT notice.
-

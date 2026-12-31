@@ -55,4 +55,3 @@ async def test_edge_fixture_downloads_only_same_origin_pdf_links(tmp_path):
         finally:
             await work.close()
             store.close()
-

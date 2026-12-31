@@ -203,4 +203,3 @@ class Voice:
                                     "name": event["name"], "is_error": not allowed,
                                     "result": {"status": self.status()} if allowed else {"error": "Unsupported tool"}})
         return not self.finish.is_set()
-

@@ -37,4 +37,3 @@ For the isolated browser path, enter `collect PDFs from http://127.0.0.1:18746/i
 Use `teach phrase my report => summarize notes.md` to save a shortcut. Selecting a project in the Memory tab scopes future edits and phrase resolution.
 
 [Product brief](docs/PRODUCT.md) · [Research](docs/RESEARCH.md) · [Architecture](docs/ARCHITECTURE.md) · [Recovery](docs/RECOVERY.md) · [Security](docs/SECURITY.md) · [Testing](docs/TESTING.md) · [Limitations](docs/LIMITATIONS.md) · [Native engine MIT notice](wisperdive/LICENSE)
-

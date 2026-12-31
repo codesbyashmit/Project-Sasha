@@ -36,4 +36,3 @@ CREATE TABLE conversation_messages (
     seq INTEGER PRIMARY KEY, role TEXT NOT NULL, text TEXT NOT NULL, time REAL NOT NULL
 );
 CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
-

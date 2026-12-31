@@ -38,4 +38,3 @@ def scoped_path(root: Path, relative: str) -> Path:
 
 def requires_approval(kind: str) -> bool:
     return kind == "simulated_message"
-

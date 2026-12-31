@@ -74,4 +74,3 @@ async def links_from_page(url: str, *, demo_origin: str | None = None) -> tuple[
         if len(links) == 32:
             break
     return origin, links
-

@@ -54,4 +54,3 @@ class FakeDiveDriver:
 
     async def open_app(self, app: str) -> None:
         self.opened.append(app)
-

@@ -57,4 +57,3 @@ def encode_frame(image: QPixmap) -> bytes:
         if not image.save(buffer, "JPEG", 78):
             raise ValueError("The screen frame could not be encoded.")
     return bytes(encoded)
-

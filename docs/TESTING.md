@@ -17,4 +17,3 @@ The suite uses temporary databases and a fake native driver. It injects a crash 
 In the interactive demo, enter the compound request in the README. Check Jobs and Reminders. Say or type “Actually, only keep the March ones” while collecting. Use “Where were we?” after restart. The automated test reproduces the brief interruption window deterministically.
 
 For a native smoke test, launch without demo mode and type “open Calculator”. Confirm that Sasha verifies the visible Calculator window. To check voice on the physical device, start a session and speak that command with “Sasha” in front. Use a non-sensitive display to test consented screen sharing.
-

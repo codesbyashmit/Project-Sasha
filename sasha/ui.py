@@ -485,4 +485,3 @@ class Hud(QWidget):
         self.hotkeys.close()
         self.tray.hide()
         self.app.exit(0)
-

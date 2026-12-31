@@ -66,4 +66,3 @@ class Audio:
             return self.frames.get_nowait()
         except queue.Empty:
             return bytes(MIC_CHUNK)
-
